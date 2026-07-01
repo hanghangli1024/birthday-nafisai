@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>娜菲赛的生日惊喜 · 像素浪漫</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Press Start 2P', cursive;
+      background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3e 50%, #0a0a1a 100%);
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      padding: 20px;
+    }
+
+    .title {
+      color: white;
+      font-size: 18px;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      color: #ffb6c1;
+      font-size: 10px;
+      text-align: center;
+      margin-bottom: 20px;
+      opacity: 0.8;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(255, 182, 193, 0.2);
+      border: 4px solid rgba(255, 182, 193, 0.3);
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .text-box {
+      margin-top: 20px;
+      max-width: 600px;
+      width: 100%;
+      padding: 16px 24px;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 182, 193, 0.2);
+    }
+
+    .story-text {
+      color: white;
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .progress-scenes {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .scene-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4a4a6a;
+      transition: all 0.3s;
+    }
+
+    .scene-dot.active {
+      background: #ffb6c1;
+      transform: scale(1.25);
+      box-shadow: 0 0 10px rgba(255, 182, 193, 0.5);
+    }
+
+    .scene-dot.past {
+      background: rgba(255, 182, 193, 0.6);
+    }
+
+    .scene-line {
+      width: 24px;
+      height: 2px;
+      background: #4a4a6a;
+    }
+
+    .stage-dots {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3a3a5a;
+      transition: all 0.3s;
+    }
+
+    .stage-dot.active {
+      background: #ffd700;
+    }
+
+    .controls {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .music-btn {
+      padding: 8px 16px;
+      background: rgba(255, 107, 138, 0.2);
+      border: 1px solid rgba(255, 182, 193, 0.3);
+      border-radius: 4px;
+      color: #ffb6c1;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .music-btn:hover {
+      background: rgba(255, 107, 138, 0.4);
+    }
+
+    .hint {
+      color: #6a6a8a;
+      font-size: 9px;
+    }
+
+    .wish-section {
+      margin-top: 16px;
+      max-width: 600px;
+      width: 100%;
+      display: none;
+    }
+
+    .wish-section.show {
+      display: block;
+      animation: fadeInUp 0.6s ease forwards;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .wish-title {
+      color: #ffd700;
+      font-size: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .wish-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .wish-name-input {
+      flex: 0 0 100px;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 182, 193, 0.3);
+      border-radius: 4px;
+      color: #ffb6c1;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .wish-name-input:focus {
+      border-color: #ffb6c1;
+    }
+
+    .wish-name-input::placeholder {
+      color: #6a6a8a;
+    }
+
+    .wish-text-input {
+      flex: 1;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 182, 193, 0.3);
+      border-radius: 4px;
+      color: white;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .wish-text-input:focus {
+      border-color: #ffb6c1;
+    }
+
+    .wish-text-input::placeholder {
+      color: #6a6a8a;
+    }
+
+    .wish-submit-btn {
+      padding: 8px 16px;
+      background: rgba(255, 215, 0, 0.2);
+      border: 1px solid rgba(255, 215, 0, 0.4);
+      border-radius: 4px;
+      color: #ffd700;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .wish-submit-btn:hover {
+      background: rgba(255, 215, 0, 0.4);
+    }
+
+    .wish-list {
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 4px;
+      border: 1px solid rgba(255, 182, 193, 0.15);
+    }
+
+    .wish-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .wish-list::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.2);
+    }
+
+    .wish-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 182, 193, 0.3);
+      border-radius: 2px;
+    }
+
+    .wish-item {
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      background: rgba(255, 182, 193, 0.08);
+      border-radius: 4px;
+      border-left: 2px solid rgba(255, 182, 193, 0.4);
+      font-size: 8px;
+      color: #dddde8;
+      line-height: 1.6;
+      word-break: break-all;
+    }
+
+    .wish-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .wish-item-name {
+      color: #ffd700;
+      margin-right: 6px;
+    }
+
+    .wish-item-heart {
+      color: #ff6b8a;
+      margin-right: 4px;
+    }
+
+    .wish-item-preset {
+      background: rgba(255, 215, 0, 0.08);
+      border-left: 2px solid rgba(255, 215, 0, 0.6);
+    }
+
+    .wish-item-preset .wish-item-name {
+      color: #ffd700;
+    }
+
+    @media (max-width: 640px) {
+      .title {
+        font-size: 14px;
+      }
+      .subtitle {
+        font-size: 8px;
+      }
+      .story-text {
+        font-size: 9px;
+      }
+      .text-box {
+        padding: 12px 16px;
+      }
+      .wish-title {
+        font-size: 8px;
+      }
+      .wish-name-input, .wish-text-input, .wish-submit-btn {
+        font-size: 8px;
+        padding: 6px 8px;
+      }
+      .wish-input-row {
+        flex-direction: column;
+        gap: 6px;
+      }
+      .wish-name-input {
+        flex: 1;
+      }
+      .wish-item {
+        font-size: 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="container">
+    <h1 class="title">生日惊喜</h1>
+    <p class="subtitle">Birthday Surprise</p>
+    
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="640" height="400"></canvas>
+    </div>
+
+    <div class="text-box">
+      <p class="story-text" id="storyText">今天是她的生日，她兴冲冲地来到最爱的蛋糕店...</p>
+    </div>
+
+    <div class="progress-scenes">
+      <div class="scene-dot active" id="scene0"></div>
+      <div class="scene-line"></div>
+      <div class="scene-dot" id="scene1"></div>
+      <div class="scene-line"></div>
+      <div class="scene-dot" id="scene2"></div>
+    </div>
+
+    <div class="stage-dots" id="stageDots">
+      <div class="stage-dot active"></div>
+      <div class="stage-dot"></div>
+      <div class="stage-dot"></div>
+    </div>
+
+    <div class="controls">
+      <button class="music-btn" id="musicBtn">♪ 音乐开</button>
+      <span class="hint">点击屏幕继续</span>
+    </div>
+
+    <div class="wish-section" id="wishSection">
+      <p class="wish-title">★ 为娜菲赛写下生日愿望 ★</p>
+      <div class="wish-input-row">
+        <input type="text" class="wish-name-input" id="wishName" placeholder="你的名字" maxlength="10" />
+        <input type="text" class="wish-text-input" id="wishText" placeholder="写下你的生日祝福..." maxlength="50" />
+        <button class="wish-submit-btn" id="wishSubmit">许愿</button>
+      </div>
+      <div class="wish-list" id="wishList"></div>
+    </div>
+  </div>
+
+  <script>
+    const PIXEL_SIZE = 2;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const storyText = document.getElementById('storyText');
+    const container = document.getElementById('container');
+    const musicBtn = document.getElementById('musicBtn');
+    const stageDotsContainer = document.getElementById('stageDots');
+    const wishSection = document.getElementById('wishSection');
+    const wishNameInput = document.getElementById('wishName');
+    const wishTextInput = document.getElementById('wishText');
+    const wishSubmitBtn = document.getElementById('wishSubmit');
+    const wishListEl = document.getElementById('wishList');
+
+    let frame = 0;
+    let currentScene = 'shop';
+    let stage = 0;
+    let isTransitioning = false;
+    let transitionAlpha = 0;
+    let musicOn = true;
+    let audioCtx = null;
+    let musicStarted = false;
+
+    const SCENE_STAGES = { shop: 3, gift: 3, lake: 3 };
+
+    const SCENE_TEXTS = {
+      shop: {
+        0: '今天是娜菲赛的生日，她兴冲冲地来到最爱的蛋糕店...',
+        1: '可是...店门关了？蛋糕已经卖完了',
+        2: '娜菲赛失落地站在门口，眼眶微红...',
+      },
+      gift: {
+        0: '就在这时，一个熟悉的身影出现了...',
+        1: '"娜菲赛，生日快乐！" 他捧着蛋糕微笑着说',
+        2: '原来他早就准备好了她最爱的蛋糕 ♥',
+      },
+      lake: {
+        0: '他带娜菲赛来到了赛里木湖畔...',
+        1: '"许个愿吧" 烛光映照着娜菲赛的脸庞',
+        2: '星光下，两人相视而笑，这是娜菲赛最美好的生日',
+      },
+    };
+
+    function resizeCanvas() {
+      const wrapper = canvas.parentElement;
+      const containerRect = document.querySelector('.container').getBoundingClientRect();
+      const aspectRatio = 16 / 10;
+      let width = Math.min(containerRect.width - 40, 800);
+      let height = width / aspectRatio;
+      
+      const maxHeight = containerRect.height - 280;
+      if (height > maxHeight) {
+        height = maxHeight;
+        width = height * aspectRatio;
+      }
+      
+      const displayWidth = Math.floor(width);
+      const displayHeight = Math.floor(height);
+      
+      canvas.style.width = displayWidth + 'px';
+      canvas.style.height = displayHeight + 'px';
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawPixel(x, y, color, size = PIXEL_SIZE) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(x) * size, Math.floor(y) * size, size, size);
+    }
+
+    function drawPixelRect(x, y, w, h, color, size = PIXEL_SIZE) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(x) * size, Math.floor(y) * size, w * size, h * size);
+    }
+
+    function drawPixelStar(cx, cy, color, scale = 1, size = PIXEL_SIZE) {
+      const starPattern = [
+        [0,0,0,1,0,0,0],
+        [0,0,0,1,0,0,0],
+        [0,0,1,1,1,0,0],
+        [1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,0],
+        [0,1,0,0,0,1,0],
+        [1,0,0,0,0,0,1],
+      ];
+      
+      for (let y = 0; y < starPattern.length; y++) {
+        for (let x = 0; x < starPattern[y].length; x++) {
+          if (starPattern[y][x]) {
+            for (let sy = 0; sy < scale; sy++) {
+              for (let sx = 0; sx < scale; sx++) {
+                drawPixel(
+                  cx + x * scale + sx - 3 * scale,
+                  cy + y * scale + sy - 3 * scale,
+                  color,
+                  size
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function drawPixelHeart(cx, cy, color, scale = 1, size = PIXEL_SIZE) {
+      const heartPattern = [
+        [0,1,1,0,0,1,1,0],
+        [1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,1,0],
+        [0,0,1,1,1,1,0,0],
+        [0,0,0,1,1,0,0,0],
+      ];
+      
+      for (let y = 0; y < heartPattern.length; y++) {
+        for (let x = 0; x < heartPattern[y].length; x++) {
+          if (heartPattern[y][x]) {
+            for (let sy = 0; sy < scale; sy++) {
+              for (let sx = 0; sx < scale; sx++) {
+                drawPixel(
+                  cx + x * scale + sx - 4 * scale,
+                  cy + y * scale + sy - 4 * scale,
+                  color,
+                  size
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function drawPixelCake(cx, cy, candleLit, frame, size = PIXEL_SIZE) {
+      const cakeColor = '#ffb6c1';
+      const cakeDark = '#ff9999';
+      const creamColor = '#fff0f5';
+      const plateColor = '#e8e8e8';
+      const plateShadow = '#c0c0c0';
+      const candleColor = '#ffd700';
+      const flameColors = ['#ff6b35', '#ffaa00', '#ffdd00'];
+      const flameColor = flameColors[Math.floor(frame / 8) % 3];
+      const baseY = cy;
+
+      drawPixelRect(cx - 16, baseY + 10, 32, 3, plateShadow, size);
+      drawPixelRect(cx - 15, baseY + 8, 30, 3, plateColor, size);
+      drawPixelRect(cx - 12, baseY, 24, 8, cakeDark, size);
+      drawPixelRect(cx - 12, baseY - 2, 24, 3, creamColor, size);
+      drawPixelRect(cx - 9, baseY - 8, 18, 6, cakeColor, size);
+      drawPixelRect(cx - 9, baseY - 10, 18, 3, creamColor, size);
+
+      for (let i = 0; i < 5; i++) {
+        const berryX = cx - 8 + i * 4;
+        drawPixelRect(berryX, baseY - 12, 3, 3, '#ff4444', size);
+      }
+
+      drawPixelRect(cx - 1, baseY - 18, 2, 8, candleColor, size);
+
+      if (candleLit) {
+        const flameOffset = Math.sin(frame * 0.15) * 1;
+        drawPixelStar(cx + flameOffset, baseY - 22, flameColor, 1, size);
+        drawPixelRect(cx - 1 + flameOffset, baseY - 20, 2, 3, '#ffff88', size);
+      }
+    }
+
+    function drawGirl(x, y, expression, direction, walking, frame, size = PIXEL_SIZE) {
+      const skinColor = '#ffdab9';
+      const hairColor = '#4a3728';
+      const hairLight = '#6b4f3d';
+      const dressColor = '#ffb6c1';
+      const dressDark = '#ff9999';
+      const shoeColor = '#8b4513';
+      const eyeColor = '#2c1810';
+
+      const headY = y;
+      const bodyY = y + 14;
+      const legY = y + 26;
+
+      const legOffset = walking ? (Math.floor(frame / 8) % 2 === 0 ? 1 : -1) : 0;
+
+      drawPixelRect(x - 5, headY, 10, 2, hairColor, size);
+      drawPixelRect(x - 6, headY + 2, 12, 3, hairColor, size);
+      drawPixelRect(x - 6, headY + 5, 12, 7, skinColor, size);
+      drawPixelRect(x - 7, headY + 5, 2, 5, hairColor, size);
+      drawPixelRect(x + 5, headY + 5, 2, 5, hairColor, size);
+      drawPixelRect(x - 6, headY + 10, 12, 4, hairColor, size);
+      drawPixelRect(x - 7, headY + 11, 14, 2, hairLight, size);
+
+      if (expression === 'sad') {
+        drawPixelRect(x - 3, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#cc6666', size);
+      } else if (expression === 'happy') {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 2, headY + 10, 4, 1, '#ff6666', size);
+      } else {
+        drawPixelRect(x - 3, headY + 6, 2, 3, eyeColor, size);
+        drawPixelRect(x + 1, headY + 6, 2, 3, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 2, '#ff6666', size);
+      }
+
+      drawPixelRect(x - 6, bodyY, 12, 12, dressColor, size);
+      drawPixelRect(x - 6, bodyY, 2, 12, dressDark, size);
+      drawPixelRect(x + 4, bodyY, 2, 12, dressDark, size);
+      drawPixelRect(x - 6, bodyY + 10, 12, 2, dressDark, size);
+
+      const armOffset = walking ? (Math.floor(frame / 6) % 2 === 0 ? 1 : -1) : 0;
+      drawPixelRect(x - 8, bodyY + 2 + armOffset, 2, 8, skinColor, size);
+      drawPixelRect(x + 6, bodyY + 2 - armOffset, 2, 8, skinColor, size);
+
+      drawPixelRect(x - 4, legY, 3, 8 + legOffset, skinColor, size);
+      drawPixelRect(x + 1, legY, 3, 8 - legOffset, skinColor, size);
+      drawPixelRect(x - 5, legY + 8 + legOffset, 4, 2, shoeColor, size);
+      drawPixelRect(x, legY + 8 - legOffset, 4, 2, shoeColor, size);
+    }
+
+    function drawBoy(x, y, expression, direction, walking, frame, hasCake, size = PIXEL_SIZE) {
+      const skinColor = '#ffdab9';
+      const hairColor = '#2c1810';
+      const shirtColor = '#4a90d9';
+      const shirtDark = '#3a7ac9';
+      const pantsColor = '#2d5a87';
+      const shoeColor = '#1a1a2e';
+      const eyeColor = '#1a1a2e';
+
+      const headY = y;
+      const bodyY = y + 14;
+      const legY = y + 26;
+
+      const legOffset = walking ? (Math.floor(frame / 8) % 2 === 0 ? 1 : -1) : 0;
+
+      drawPixelRect(x - 5, headY, 10, 3, hairColor, size);
+      drawPixelRect(x - 6, headY + 3, 12, 2, hairColor, size);
+      drawPixelRect(x - 6, headY + 5, 12, 7, skinColor, size);
+      drawPixelRect(x - 7, headY + 5, 2, 4, hairColor, size);
+      drawPixelRect(x + 5, headY + 5, 2, 4, hairColor, size);
+
+      if (expression === 'happy') {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 2, headY + 10, 4, 1, '#ff6666', size);
+      } else if (expression === 'giving') {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#ff6666', size);
+      } else {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#cc6666', size);
+      }
+
+      drawPixelRect(x - 6, bodyY, 12, 12, shirtColor, size);
+      drawPixelRect(x - 6, bodyY, 2, 12, shirtDark, size);
+      drawPixelRect(x + 4, bodyY, 2, 12, shirtDark, size);
+      drawPixelRect(x - 2, bodyY, 4, 3, shirtDark, size);
+
+      const armOffset = walking ? (Math.floor(frame / 6) % 2 === 0 ? 1 : -1) : 0;
+
+      if (hasCake && expression === 'giving') {
+        drawPixelRect(x - 9, bodyY - 2, 2, 6, skinColor, size);
+        drawPixelRect(x + 7, bodyY - 4, 2, 6, skinColor, size);
+      } else {
+        drawPixelRect(x - 8, bodyY + 2 + armOffset, 2, 8, skinColor, size);
+        drawPixelRect(x + 6, bodyY + 2 - armOffset, 2, 8, skinColor, size);
+      }
+
+      drawPixelRect(x - 4, legY, 3, 8 + legOffset, pantsColor, size);
+      drawPixelRect(x + 1, legY, 3, 8 - legOffset, pantsColor, size);
+      drawPixelRect(x - 5, legY + 8 + legOffset, 4, 2, shoeColor, size);
+      drawPixelRect(x, legY + 8 - legOffset, 4, 2, shoeColor, size);
+    }
+
+    function drawShopScene(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      const skyColors = [
+        ['#ff9a56', '#ffb088', '#ffccaa'],
+        ['#ff7a45', '#ff9966', '#ffbb99'],
+        ['#ff6b5b', '#ff8877', '#ffaa99'],
+      ];
+      const skyPalette = skyColors[Math.min(stage, 2)];
+
+      for (let y = 0; y < ph * 0.5; y++) {
+        const t = y / (ph * 0.5);
+        let color = skyPalette[0];
+        if (t > 0.33) color = skyPalette[1];
+        if (t > 0.66) color = skyPalette[2];
+        drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+      }
+
+      const sunX = pw * 0.8;
+      const sunY = ph * 0.25;
+      drawPixelStar(sunX, sunY, '#ffee88', 3, PIXEL_SIZE);
+      drawPixelStar(sunX, sunY, '#ffdd44', 2, PIXEL_SIZE);
+
+      const groundY = ph * 0.7;
+      drawPixelRect(0, groundY, pw, ph - groundY, '#8b7355', PIXEL_SIZE);
+      drawPixelRect(0, groundY, pw, 2, '#6b5344', PIXEL_SIZE);
+
+      const shopX = pw * 0.25;
+      const shopY = ph * 0.3;
+      const shopW = 70;
+      const shopH = 110;
+
+      drawPixelRect(shopX - 2, shopY + shopH - 4, shopW + 4, 4, '#4a3728', PIXEL_SIZE);
+      drawPixelRect(shopX, shopY + 25, shopW, shopH - 25, '#f5deb3', PIXEL_SIZE);
+      drawPixelRect(shopX, shopY + 25, 3, shopH - 25, '#deb887', PIXEL_SIZE);
+      drawPixelRect(shopX + shopW - 3, shopY + 25, 3, shopH - 25, '#deb887', PIXEL_SIZE);
+      drawPixelRect(shopX - 4, shopY + 15, shopW + 8, 12, '#cd5c5c', PIXEL_SIZE);
+      drawPixelRect(shopX - 4, shopY + 13, shopW + 8, 3, '#b04040', PIXEL_SIZE);
+
+      const signY = shopY + 27;
+      drawPixelRect(shopX + 6, signY, shopW - 12, 14, '#fff8dc', PIXEL_SIZE);
+      drawPixelRect(shopX + 6, signY, shopW - 12, 2, '#daa520', PIXEL_SIZE);
+      drawPixelRect(shopX + 6, signY + 12, shopW - 12, 2, '#daa520', PIXEL_SIZE);
+
+      ctx.fillStyle = stage >= 2 ? '#cc3333' : '#8b4513';
+      ctx.font = '9px "Press Start 2P", cursive';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        stage >= 2 ? '已打烊' : '甜蜜蛋糕',
+        (shopX + shopW / 2) * PIXEL_SIZE,
+        (signY + 7) * PIXEL_SIZE
+      );
+
+      const doorX = shopX + shopW / 2 - 7;
+      const doorY = shopY + 52;
+      const doorW = 14;
+      const doorH = 45;
+
+      if (stage >= 2) {
+        drawPixelRect(doorX, doorY, doorW, doorH, '#8b4513', PIXEL_SIZE);
+        drawPixelRect(doorX + 2, doorY + 2, doorW - 4, doorH - 4, '#654321', PIXEL_SIZE);
+        drawPixelRect(doorX + doorW - 5, doorY + doorH / 2, 2, 2, '#ffd700', PIXEL_SIZE);
+
+        const signOffset = Math.sin(frame * 0.05) * 2;
+        drawPixelRect(shopX + shopW / 2 - 10 + signOffset, signY + 18, 20, 7, '#cc3333', PIXEL_SIZE);
+        drawPixelRect(shopX + shopW / 2 - 10 + signOffset, signY + 18, 20, 1, '#aa2222', PIXEL_SIZE);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '6px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          'CLOSED',
+          (shopX + shopW / 2 + signOffset) * PIXEL_SIZE,
+          (signY + 22) * PIXEL_SIZE
+        );
+      } else {
+        drawPixelRect(doorX, doorY, doorW, doorH, '#8b4513', PIXEL_SIZE);
+        drawPixelRect(doorX + 2, doorY + 2, doorW - 4, doorH - 4, '#a0522d', PIXEL_SIZE);
+        drawPixelRect(doorX + doorW - 5, doorY + doorH / 2, 2, 2, '#ffd700', PIXEL_SIZE);
+      }
+
+      const windowY = shopY + 48;
+      drawPixelRect(shopX + 6, windowY, 16, 13, '#87ceeb', PIXEL_SIZE);
+      drawPixelRect(shopX + shopW - 22, windowY, 16, 13, '#87ceeb', PIXEL_SIZE);
+      drawPixelRect(shopX + 6, windowY, 16, 1, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + 6, windowY + 12, 16, 1, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + 6, windowY, 1, 13, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + 21, windowY, 1, 13, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + shopW - 22, windowY, 16, 1, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + shopW - 22, windowY + 12, 16, 1, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + shopW - 22, windowY, 1, 13, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(shopX + shopW - 7, windowY, 1, 13, '#8b4513', PIXEL_SIZE);
+
+      if (stage < 2) {
+        drawPixelRect(shopX + 9, windowY + 4, 10, 6, '#ffb6c1', PIXEL_SIZE);
+        drawPixelRect(shopX + shopW - 19, windowY + 4, 10, 6, '#fff0f5', PIXEL_SIZE);
+      }
+
+      for (let i = 0; i < 5; i++) {
+        const lightX = shopX + 6 + i * 14;
+        const lightY = shopY + 20;
+        const twinkle = Math.sin(frame * 0.1 + i) > 0;
+        drawPixelRect(lightX, lightY, 2, 2, twinkle ? '#ffff88' : '#ffcc00', PIXEL_SIZE);
+      }
+
+      const girlBaseX = pw * 0.7;
+      const girlBaseY = groundY - 38;
+
+      if (stage === 0) {
+        const walkX = girlBaseX + Math.sin(frame * 0.04) * 8;
+        drawGirl(walkX, girlBaseY, 'happy', 'left', true, frame, PIXEL_SIZE);
+      } else if (stage === 1) {
+        drawGirl(girlBaseX, girlBaseY, 'happy', 'left', false, frame, PIXEL_SIZE);
+      } else {
+        const bobOffset = Math.sin(frame * 0.1) * 1;
+        drawGirl(girlBaseX, girlBaseY + bobOffset, 'sad', 'left', false, frame, PIXEL_SIZE);
+
+        const tearFrame = Math.floor(frame / 4) % 12;
+        if (tearFrame < 10) {
+          drawPixelRect(girlBaseX - 2, girlBaseY + 8 + tearFrame, 1, 2, '#87ceeb', PIXEL_SIZE);
+        }
+        const tearFrame2 = Math.floor(frame / 4 + 6) % 12;
+        if (tearFrame2 < 10) {
+          drawPixelRect(girlBaseX + 2, girlBaseY + 9 + tearFrame2, 1, 2, '#87ceeb', PIXEL_SIZE);
+        }
+      }
+
+      if (stage >= 2) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击继续 →', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第一章：失落的蛋糕店', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+    }
+
+    function drawGiftScene(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      const skyColors = [
+        ['#ff6b5b', '#ff8877', '#ffaa99'],
+        ['#cc5577', '#dd7799', '#ee99bb'],
+        ['#aa4488', '#cc66aa', '#dd88cc'],
+      ];
+      const skyPalette = skyColors[Math.min(stage, 2)];
+
+      for (let y = 0; y < ph * 0.5; y++) {
+        const t = y / (ph * 0.5);
+        let color = skyPalette[0];
+        if (t > 0.33) color = skyPalette[1];
+        if (t > 0.66) color = skyPalette[2];
+        drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+      }
+
+      const groundY = ph * 0.7;
+      drawPixelRect(0, groundY, pw, ph - groundY, '#7a6548', PIXEL_SIZE);
+      drawPixelRect(0, groundY, pw, 2, '#5a4528', PIXEL_SIZE);
+
+      const streetLampX = pw * 0.12;
+      drawPixelRect(streetLampX, groundY - 48, 2, 48, '#333333', PIXEL_SIZE);
+      drawPixelRect(streetLampX - 5, groundY - 50, 12, 4, '#333333', PIXEL_SIZE);
+      const lampGlow = Math.sin(frame * 0.05) * 0.3 + 0.7;
+      ctx.fillStyle = `rgba(255, 220, 100, ${lampGlow * 0.3})`;
+      ctx.beginPath();
+      ctx.arc((streetLampX + 1) * PIXEL_SIZE, (groundY - 48) * PIXEL_SIZE, 35 * PIXEL_SIZE, 0, Math.PI * 2);
+      ctx.fill();
+      drawPixelRect(streetLampX - 3, groundY - 48, 8, 3, '#ffdd66', PIXEL_SIZE);
+
+      const streetLampX2 = pw * 0.88;
+      drawPixelRect(streetLampX2, groundY - 48, 2, 48, '#333333', PIXEL_SIZE);
+      drawPixelRect(streetLampX2 - 5, groundY - 50, 12, 4, '#333333', PIXEL_SIZE);
+      drawPixelRect(streetLampX2 - 3, groundY - 48, 8, 3, '#ffdd66', PIXEL_SIZE);
+      ctx.fillStyle = `rgba(255, 220, 100, ${lampGlow * 0.2})`;
+      ctx.beginPath();
+      ctx.arc((streetLampX2 + 1) * PIXEL_SIZE, (groundY - 48) * PIXEL_SIZE, 30 * PIXEL_SIZE, 0, Math.PI * 2);
+      ctx.fill();
+
+      const girlX = pw * 0.35;
+      const girlY = groundY - 38;
+
+      const boyStartX = pw + 20;
+      const boyEndX = pw * 0.68;
+      const boyWalkProgress = stage === 0 ? Math.min(frame * 0.006, 1) : 1;
+      const boyX = boyStartX - (boyStartX - boyEndX) * boyWalkProgress;
+      const boyY = groundY - 38;
+
+      if (stage === 0) {
+        drawGirl(girlX, girlY, 'sad', 'left', false, frame, PIXEL_SIZE);
+
+        const tearFrame = Math.floor(frame / 4) % 12;
+        if (tearFrame < 10) {
+          drawPixelRect(girlX - 2, girlY + 8 + tearFrame, 1, 2, '#87ceeb', PIXEL_SIZE);
+        }
+
+        if (boyWalkProgress < 1) {
+          drawBoy(boyX, boyY, 'neutral', 'left', true, frame, true, PIXEL_SIZE);
+          drawPixelCake(boyX + 8, boyY - 6, true, frame, PIXEL_SIZE);
+        } else {
+          drawBoy(boyX, boyY, 'giving', 'left', false, frame, true, PIXEL_SIZE);
+          drawPixelCake(boyX + 8, boyY - 6, true, frame, PIXEL_SIZE);
+        }
+      } else if (stage === 1) {
+        const surpriseOffset = Math.sin(frame * 0.2) * 2;
+        drawGirl(girlX, girlY + surpriseOffset, 'surprised', 'right', false, frame, PIXEL_SIZE);
+
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect((girlX + 8) * PIXEL_SIZE, (girlY - 10) * PIXEL_SIZE, 8 * PIXEL_SIZE, 7 * PIXEL_SIZE);
+        ctx.fillStyle = '#ff6600';
+        ctx.font = '9px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', (girlX + 12) * PIXEL_SIZE, (girlY - 4) * PIXEL_SIZE);
+
+        drawBoy(boyEndX, boyY, 'happy', 'left', false, frame, true, PIXEL_SIZE);
+        drawPixelCake(boyEndX - 8, boyY - 6, true, frame, PIXEL_SIZE);
+      } else {
+        const happyBob = Math.sin(frame * 0.1) * 1;
+        drawGirl(girlX, girlY + happyBob, 'happy', 'right', false, frame, PIXEL_SIZE);
+        drawBoy(boyEndX, boyY + happyBob, 'happy', 'left', false, frame, false, PIXEL_SIZE);
+
+        const cakeX = (girlX + boyEndX) / 2;
+        const cakeY = girlY + 10;
+        drawPixelCake(cakeX, cakeY, true, frame, PIXEL_SIZE);
+
+        const heartCount = 6;
+        for (let i = 0; i < heartCount; i++) {
+          const hx = girlX + 25 + Math.sin(frame * 0.05 + i * 1.5) * 18;
+          const hy = girlY - 18 - ((frame * 0.5 + i * 18) % 60);
+          const alpha = 1 - ((frame * 0.5 + i * 18) % 60) / 60;
+          ctx.globalAlpha = alpha;
+          drawPixelHeart(hx, hy, '#ff6b8a', 1, PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      if (stage >= 2) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击继续 →', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第二章：惊喜的礼物', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+    }
+
+    function drawLakeScene(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      const skyColors = ['#0a0a2e', '#1a1a4e', '#2a2a6e', '#3a3a8e'];
+      for (let y = 0; y < ph * 0.6; y++) {
+        const t = y / (ph * 0.6);
+        let color = skyColors[0];
+        if (t > 0.25) color = skyColors[1];
+        if (t > 0.5) color = skyColors[2];
+        if (t > 0.75) color = skyColors[3];
+        drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+      }
+
+      const starData = [];
+      for (let i = 0; i < 50; i++) {
+        starData.push({
+          x: (i * 37) % pw,
+          y: (i * 23) % (ph * 0.5),
+          size: (i % 3) + 1,
+          twinkleSpeed: 0.05 + (i % 5) * 0.02,
+        });
+      }
+
+      starData.forEach((star, i) => {
+        const twinkle = Math.sin(frame * star.twinkleSpeed + i) > 0;
+        const color = twinkle ? '#ffffff' : '#aaaadd';
+        drawPixelStar(star.x, star.y, color, star.size, PIXEL_SIZE);
+      });
+
+      const moonX = pw * 0.82;
+      const moonY = ph * 0.15;
+      drawPixelStar(moonX, moonY, '#ffffcc', 4, PIXEL_SIZE);
+      drawPixelStar(moonX, moonY, '#ffffaa', 3, PIXEL_SIZE);
+      drawPixelStar(moonX, moonY, '#ffff88', 2, PIXEL_SIZE);
+      ctx.fillStyle = 'rgba(255, 255, 200, 0.1)';
+      ctx.beginPath();
+      ctx.arc(moonX * PIXEL_SIZE, moonY * PIXEL_SIZE, 25 * PIXEL_SIZE, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (stage >= 2) {
+        const shootFrame = frame % 250;
+        if (shootFrame < 100) {
+          const progress = shootFrame / 100;
+          const sx = pw * 0.15 + progress * pw * 0.7;
+          const sy = ph * 0.08 + progress * ph * 0.18;
+          for (let i = 0; i < 8; i++) {
+            ctx.globalAlpha = 1 - i / 8;
+            drawPixelStar(sx - i * 3, sy - i * 1, '#ffffff', 1, PIXEL_SIZE);
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      const mountainY = ph * 0.55;
+      const mountainColors = ['#1a1a3e', '#252550', '#2f2f60'];
+      for (let layer = 0; layer < 3; layer++) {
+        const offset = layer * 15;
+        const height = 25 + layer * 8;
+        const color = mountainColors[layer];
+        for (let x = -20; x < pw + 20; x += 35) {
+          const peakX = x + offset;
+          for (let mx = 0; mx < 35; mx++) {
+            const dist = Math.abs(mx - 17);
+            const mh = height - dist * 1.1;
+            if (mh > 0) {
+              drawPixelRect(peakX + mx - 17, mountainY - mh + layer * 4, 1, mh + layer * 4, color, PIXEL_SIZE);
+            }
+          }
+        }
+      }
+
+      const lakeY = ph * 0.65;
+      drawPixelRect(0, lakeY, pw, ph - lakeY, '#1a3a5c', PIXEL_SIZE);
+      drawPixelRect(0, lakeY, pw, 2, '#0a2a4c', PIXEL_SIZE);
+
+      for (let i = 0; i < 18; i++) {
+        const waveX = (i * 28 + frame * 0.25) % pw;
+        const waveY = lakeY + 8 + (i % 3) * 12;
+        const waveWidth = 12 + (i % 4) * 4;
+        const alpha = 0.3 + Math.sin(frame * 0.05 + i) * 0.2;
+        ctx.globalAlpha = alpha;
+        drawPixelRect(waveX, waveY, waveWidth, 1, '#4a7a9c', PIXEL_SIZE);
+        ctx.globalAlpha = 1;
+      }
+
+      starData.slice(0, 15).forEach((star, i) => {
+        const refY = lakeY + 8 + (i % 4) * 7;
+        const twinkle = Math.sin(frame * star.twinkleSpeed + i + 1) > 0;
+        const alpha = twinkle ? 0.35 : 0.15;
+        ctx.globalAlpha = alpha;
+        drawPixelStar(star.x, refY, '#ffffff', 1, PIXEL_SIZE);
+        ctx.globalAlpha = 1;
+      });
+
+      const moonRefY = lakeY + 12;
+      const moonRefHeight = 18;
+      for (let y = 0; y < moonRefHeight; y++) {
+        const alpha = (1 - y / moonRefHeight) * 0.25;
+        const waveOffset = Math.sin(frame * 0.05 + y * 0.5) * 3;
+        ctx.globalAlpha = alpha;
+        drawPixelRect(moonX + waveOffset - 2, moonRefY + y, 5, 1, '#ffffaa', PIXEL_SIZE);
+        ctx.globalAlpha = 1;
+      }
+
+      const shoreY = lakeY - 2;
+      drawPixelRect(0, shoreY, pw, 4, '#3d5c3d', PIXEL_SIZE);
+      drawPixelRect(0, shoreY + 4, pw, 2, '#2d4c2d', PIXEL_SIZE);
+
+      for (let i = 0; i < 12; i++) {
+        const grassX = (i * 22 + 8) % pw;
+        const grassH = 3 + (i % 3);
+        drawPixelRect(grassX, shoreY - grassH, 1, grassH, '#4a7a4a', PIXEL_SIZE);
+        drawPixelRect(grassX + 1, shoreY - grassH + 1, 1, grassH - 1, '#5a8a5a', PIXEL_SIZE);
+      }
+
+      const coupleX = pw * 0.5;
+      const coupleY = shoreY - 28;
+
+      if (stage === 0) {
+        drawGirl(coupleX - 15, coupleY, 'happy', 'right', false, frame, PIXEL_SIZE);
+        drawBoy(coupleX + 15, coupleY, 'happy', 'left', false, frame, false, PIXEL_SIZE);
+        drawPixelCake(coupleX, coupleY + 15, true, frame, PIXEL_SIZE);
+      } else if (stage === 1) {
+        const blowOffset = Math.sin(frame * 0.15) * 3;
+        drawGirl(coupleX - 15 + blowOffset, coupleY, 'happy', 'right', false, frame, PIXEL_SIZE);
+        drawBoy(coupleX + 15 - blowOffset, coupleY, 'happy', 'left', false, frame, false, PIXEL_SIZE);
+
+        const candleLit = frame % 60 < 45;
+        drawPixelCake(coupleX, coupleY + 15, candleLit, frame, PIXEL_SIZE);
+
+        if (!candleLit) {
+          const smokeOffset = (frame % 60 - 45) * 0.4;
+          for (let i = 0; i < 4; i++) {
+            ctx.globalAlpha = 0.5 - i * 0.12;
+            drawPixelStar(coupleX + Math.sin(i + smokeOffset * 0.3) * 2, coupleY - 2 - i * 3 - smokeOffset, '#aaaaaa', 1, PIXEL_SIZE);
+          }
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        const happyBob = Math.sin(frame * 0.08) * 1;
+        drawGirl(coupleX - 15, coupleY + happyBob, 'happy', 'right', false, frame, PIXEL_SIZE);
+        drawBoy(coupleX + 15, coupleY + happyBob, 'happy', 'left', false, frame, false, PIXEL_SIZE);
+
+        drawPixelCake(coupleX, coupleY + 15, false, frame, PIXEL_SIZE);
+
+        const heartCount = 8;
+        for (let i = 0; i < heartCount; i++) {
+          const hx = coupleX + Math.sin(frame * 0.04 + i * 0.8) * 25;
+          const hy = coupleY - 8 - ((frame * 0.4 + i * 18) % 70);
+          const alpha = 1 - ((frame * 0.4 + i * 18) % 70) / 70;
+          const scale = 1 + Math.floor(i / 5);
+          ctx.globalAlpha = alpha;
+          drawPixelHeart(hx, hy, '#ff6b8a', scale, PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      if (stage >= 2) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('生日快乐 ♥ 点击重新开始', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第三章：赛里木湖的星光', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+    }
+
+    function updateUI() {
+      storyText.textContent = SCENE_TEXTS[currentScene][stage];
+
+      const scenes = ['shop', 'gift', 'lake'];
+      scenes.forEach((scene, idx) => {
+        const dot = document.getElementById('scene' + idx);
+        if (currentScene === scene) {
+          dot.className = 'scene-dot active';
+        } else if (scenes.indexOf(currentScene) > idx) {
+          dot.className = 'scene-dot past';
+        } else {
+          dot.className = 'scene-dot';
+        }
+      });
+
+      const numStages = SCENE_STAGES[currentScene];
+      stageDotsContainer.innerHTML = '';
+      for (let i = 0; i < numStages; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'stage-dot' + (i <= stage ? ' active' : '');
+        stageDotsContainer.appendChild(dot);
+      }
+
+      // 在最终场景的最后阶段显示愿望输入区
+      if (currentScene === 'lake' && stage === 2) {
+        wishSection.classList.add('show');
+      } else {
+        wishSection.classList.remove('show');
+      }
+    }
+
+    // 生日愿望功能
+    const WISH_STORAGE_KEY = 'nafisai_birthday_wishes';
+
+    // 预置的祝福（所有人打开都能看到）
+    const PRESET_WISHES = [
+      {
+        name: '杭杭',
+        text: '娜菲赛，生日快乐呀，17岁了，不要再不开心和难过，不要再做伤害自己的事情，千万要记得天天开心，如果不开心的话，记得给我发消息和打电话，我一直都在的，还可以看看这个祝福，嘿嘿。新的一岁，祝你天天开心，练出自己想要的身材，学习压力不要那么大，一步一步慢慢来，你一定可以的！！！加油加油加油！！！好好吃饭，好好睡觉。',
+        time: Date.now(),
+        preset: true
+      }
+    ];
+
+    function getWishes() {
+      try {
+        const data = localStorage.getItem(WISH_STORAGE_KEY);
+        const localWishes = data ? JSON.parse(data) : [];
+        return [...PRESET_WISHES, ...localWishes];
+      } catch(e) {
+        return PRESET_WISHES;
+      }
+    }
+
+    function saveWishes(wishes) {
+      try {
+        const localOnly = wishes.filter(w => !w.preset);
+        localStorage.setItem(WISH_STORAGE_KEY, JSON.stringify(localOnly));
+      } catch(e) {}
+    }
+
+    function renderWishes() {
+      const wishes = getWishes();
+      wishListEl.innerHTML = wishes.map(w => 
+        '<div class="wish-item ' + (w.preset ? 'wish-item-preset' : '') + '"><span class="wish-item-name">' + escapeHtml(w.name) + '</span><span class="wish-item-heart">♥</span>' + escapeHtml(w.text) + '</div>'
+      ).join('');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function submitWish() {
+      const name = wishNameInput.value.trim() || '匿名好友';
+      const text = wishTextInput.value.trim();
+      if (!text) {
+        wishTextInput.style.borderColor = '#ff4444';
+        setTimeout(() => { wishTextInput.style.borderColor = ''; }, 1500);
+        return;
+      }
+      const wishes = getWishes();
+      wishes.push({ name: name, text: text, time: Date.now() });
+      saveWishes(wishes);
+      wishNameInput.value = '';
+      wishTextInput.value = '';
+      renderWishes();
+      
+      // 许愿成功动画反馈
+      wishSubmitBtn.textContent = '已许愿 ♥';
+      wishSubmitBtn.style.background = 'rgba(255, 107, 138, 0.4)';
+      setTimeout(() => {
+        wishSubmitBtn.textContent = '许愿';
+        wishSubmitBtn.style.background = '';
+      }, 2000);
+    }
+
+    wishSubmitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      submitWish();
+    });
+
+    [wishNameInput, wishTextInput].forEach(input => {
+      input.addEventListener('click', (e) => { e.stopPropagation(); });
+      input.addEventListener('touchstart', (e) => { e.stopPropagation(); });
+      input.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+    });
+
+    wishTextInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.stopPropagation();
+        submitWish();
+      }
+    });
+
+    renderWishes();
+
+    function animate() {
+      frame++;
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (currentScene === 'shop') {
+        drawShopScene(frame, stage);
+      } else if (currentScene === 'gift') {
+        drawGiftScene(frame, stage);
+      } else if (currentScene === 'lake') {
+        drawLakeScene(frame, stage);
+      }
+
+      if (isTransitioning) {
+        ctx.fillStyle = `rgba(10, 10, 26, ${transitionAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function handleClick() {
+      if (isTransitioning) return;
+
+      const maxStage = SCENE_STAGES[currentScene] - 1;
+
+      if (stage < maxStage) {
+        startTransition(() => {
+          stage++;
+        });
+      } else {
+        startTransition(() => {
+          if (currentScene === 'shop') {
+            currentScene = 'gift';
+          } else if (currentScene === 'gift') {
+            currentScene = 'lake';
+          } else {
+            currentScene = 'shop';
+          }
+          stage = 0;
+          frame = 0;
+        });
+      }
+    }
+
+    function startTransition(callback) {
+      isTransitioning = true;
+      transitionAlpha = 0;
+      
+      let alpha = 0;
+      const fadeOutInterval = setInterval(() => {
+        alpha += 0.05;
+        if (alpha >= 1) {
+          clearInterval(fadeOutInterval);
+          callback();
+          updateUI();
+          
+          let fadeInAlpha = 1;
+          const fadeInInterval = setInterval(() => {
+            fadeInAlpha -= 0.05;
+            if (fadeInAlpha <= 0) {
+              clearInterval(fadeInInterval);
+              transitionAlpha = 0;
+              isTransitioning = false;
+            } else {
+              transitionAlpha = fadeInAlpha;
+            }
+          }, 20);
+        } else {
+          transitionAlpha = alpha;
+        }
+      }, 20);
+    }
+
+    function playNote(frequency, duration, startTime) {
+      if (!audioCtx) return;
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      
+      gainNode.gain.setValueAtTime(0.08, startTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    }
+
+    function startMusic() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      // 移动端需要恢复被暂停的 AudioContext
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      
+      const melody = [
+        { note: 523.25, dur: 0.3 },
+        { note: 523.25, dur: 0.3 },
+        { note: 587.33, dur: 0.6 },
+        { note: 523.25, dur: 0.6 },
+        { note: 698.46, dur: 0.6 },
+        { note: 659.25, dur: 1.2 },
+        { note: 523.25, dur: 0.3 },
+        { note: 523.25, dur: 0.3 },
+        { note: 587.33, dur: 0.6 },
+        { note: 523.25, dur: 0.6 },
+        { note: 783.99, dur: 0.6 },
+        { note: 698.46, dur: 1.2 },
+      ];
+
+      let currentTime = audioCtx.currentTime + 0.1;
+      
+      function playMelody() {
+        if (!musicOn || !audioCtx) return;
+        melody.forEach(({ note, dur }) => {
+          playNote(note, dur, currentTime);
+          currentTime += dur;
+        });
+      }
+
+      playMelody();
+      if (window._musicInterval) clearInterval(window._musicInterval);
+      window._musicInterval = setInterval(() => {
+        if (musicOn && audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          currentTime = audioCtx.currentTime + 0.1;
+          playMelody();
+        }
+      }, 7500);
+    }
+
+    // 尝试启动音乐（兼容移动端 click 和 touchstart）
+    function tryStartMusic() {
+      if (!musicStarted && musicOn) {
+        musicStarted = true;
+        startMusic();
+      }
+    }
+
+    container.addEventListener('click', (e) => {
+      tryStartMusic();
+      if (e.target.id !== 'musicBtn' && !e.target.closest('.wish-section')) {
+        handleClick();
+      }
+    });
+
+    // 移动端 touchstart 事件优先触发，确保音频能播放
+    container.addEventListener('touchstart', (e) => {
+      tryStartMusic();
+      if (!e.target.closest('.wish-section') && e.target.id !== 'musicBtn') {
+        handleClick();
+      }
+    }, { passive: true });
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      musicOn = !musicOn;
+      musicBtn.textContent = musicOn ? '♪ 音乐开' : '♪ 音乐关';
+      if (musicOn && !musicStarted) {
+        musicStarted = true;
+        startMusic();
+      } else if (musicOn && audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    });
+
+    musicBtn.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+    }, { passive: true });
+
+    updateUI();
+    animate();
+  </script>
+</body>
+</html>
