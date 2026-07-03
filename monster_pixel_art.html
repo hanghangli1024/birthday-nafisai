@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心中的怪兽 · 像素故事</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Press Start 2P', cursive;
+      background: linear-gradient(180deg, #0a0a1a 0%, #1a1a2e 50%, #0a0a1a 100%);
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      padding: 16px;
+    }
+
+    .title {
+      color: #b388ff;
+      font-size: 16px;
+      text-align: center;
+      margin-bottom: 6px;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      color: #7986cb;
+      font-size: 9px;
+      text-align: center;
+      margin-bottom: 14px;
+      opacity: 0.8;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(149, 117, 205, 0.25);
+      border: 4px solid rgba(149, 117, 205, 0.3);
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .text-box {
+      margin-top: 14px;
+      max-width: 640px;
+      width: 100%;
+      padding: 14px 20px;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      border-radius: 8px;
+      border: 1px solid rgba(149, 117, 205, 0.25);
+    }
+
+    .story-text {
+      color: #e8e8f0;
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .progress-scenes {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .scene-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #3a3a5a;
+      transition: all 0.3s;
+    }
+
+    .scene-dot.active {
+      background: #b388ff;
+      transform: scale(1.25);
+      box-shadow: 0 0 10px rgba(179, 136, 255, 0.6);
+    }
+
+    .scene-dot.past {
+      background: rgba(179, 136, 255, 0.55);
+    }
+
+    .scene-line {
+      width: 18px;
+      height: 2px;
+      background: #3a3a5a;
+    }
+
+    .stage-dots {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2a2a4a;
+      transition: all 0.3s;
+    }
+
+    .stage-dot.active {
+      background: #ffd700;
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .music-btn {
+      padding: 8px 16px;
+      background: rgba(149, 117, 205, 0.2);
+      border: 1px solid rgba(179, 136, 255, 0.35);
+      border-radius: 4px;
+      color: #b388ff;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .music-btn:hover {
+      background: rgba(149, 117, 205, 0.4);
+    }
+
+    .hint {
+      color: #6a6a8a;
+      font-size: 9px;
+    }
+
+    @media (max-width: 640px) {
+      .title { font-size: 13px; }
+      .subtitle { font-size: 8px; }
+      .story-text { font-size: 9px; line-height: 1.7; }
+      .text-box { padding: 10px 14px; }
+      .container { padding: 10px; }
+      .music-btn { font-size: 9px; padding: 6px 12px; }
+      .hint { font-size: 8px; }
+      .scene-line { width: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="container">
+    <h1 class="title">心中的怪兽</h1>
+    <p class="subtitle">The Monster Inside · A Pixel Story</p>
+
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="640" height="400"></canvas>
+    </div>
+
+    <div class="text-box">
+      <p class="story-text" id="storyText">她的心里住着一只怪兽...</p>
+    </div>
+
+    <div class="progress-scenes" id="progressScenes"></div>
+
+    <div class="stage-dots" id="stageDots"></div>
+
+    <div class="controls">
+      <button class="music-btn" id="musicBtn">♪ 音乐开</button>
+      <span class="hint">点击屏幕继续</span>
+    </div>
+  </div>
+
+  <script>
+    const PIXEL_SIZE = 2;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const storyText = document.getElementById('storyText');
+    const container = document.getElementById('container');
+    const musicBtn = document.getElementById('musicBtn');
+    const stageDotsContainer = document.getElementById('stageDots');
+    const progressScenes = document.getElementById('progressScenes');
+
+    let frame = 0;
+    let currentScene = 'act1';
+    let stage = 0;
+    let isTransitioning = false;
+    let transitionAlpha = 0;
+    let musicOn = true;
+    let audioCtx = null;
+    let musicStarted = false;
+    let musicTimer = null;
+
+    // 五幕场景及阶段数
+    const SCENES = ['act1', 'act2', 'act3', 'act4', 'act5'];
+    const SCENE_STAGES = { act1: 2, act2: 2, act3: 3, act4: 2, act5: 3 };
+
+    const SCENE_TEXTS = {
+      act1: {
+        0: '她的心里住着一只怪兽，总是让她难过、流泪...',
+        1: '情绪像暴风雨一样无法控制，她独自承受着这一切。',
+      },
+      act2: {
+        0: '但她很坚强。每天按时吃饭、好好睡觉...',
+        1: '坚持健身、努力学习，从不放弃。',
+      },
+      act3: {
+        0: '她鼓起勇气面对怪兽，握紧拳头冲了上去！',
+        1: '拼尽全力，却还是被打倒了...',
+        2: '但她没有放弃，眼神依然坚定。',
+      },
+      act4: {
+        0: '直到有一天，一个男生出现，伸出了手："我陪你一起打败它。"',
+        1: '他们一起健身，一起学习，越来越强。',
+      },
+      act5: {
+        0: '他们并肩站在怪兽面前，一起发光！',
+        1: '两人同时出拳，击中怪兽，怪兽碎裂消散！',
+        2: '从此以后，她每天都开开心心，积极面对生活。',
+      },
+    };
+
+    // 构建进度圆点
+    function buildProgressDots() {
+      progressScenes.innerHTML = '';
+      SCENES.forEach((s, idx) => {
+        if (idx > 0) {
+          const line = document.createElement('div');
+          line.className = 'scene-line';
+          progressScenes.appendChild(line);
+        }
+        const dot = document.createElement('div');
+        dot.className = 'scene-dot';
+        dot.id = 'scene' + idx;
+        progressScenes.appendChild(dot);
+      });
+    }
+    buildProgressDots();
+
+    function resizeCanvas() {
+      const containerRect = document.querySelector('.container').getBoundingClientRect();
+      const aspectRatio = 16 / 10;
+      let width = Math.min(containerRect.width - 40, 800);
+      let height = width / aspectRatio;
+
+      const maxHeight = containerRect.height - 260;
+      if (height > maxHeight) {
+        height = maxHeight;
+        width = height * aspectRatio;
+      }
+
+      canvas.style.width = Math.floor(width) + 'px';
+      canvas.style.height = Math.floor(height) + 'px';
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ===== 像素绘制基础工具 =====
+    function drawPixel(x, y, color, size = PIXEL_SIZE) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(x) * size, Math.floor(y) * size, size, size);
+    }
+
+    function drawPixelRect(x, y, w, h, color, size = PIXEL_SIZE) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(x) * size, Math.floor(y) * size, w * size, h * size);
+    }
+
+    function drawPixelStar(cx, cy, color, scale = 1, size = PIXEL_SIZE) {
+      const starPattern = [
+        [0,0,0,1,0,0,0],
+        [0,0,0,1,0,0,0],
+        [0,0,1,1,1,0,0],
+        [1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,0],
+        [0,1,0,0,0,1,0],
+        [1,0,0,0,0,0,1],
+      ];
+      for (let y = 0; y < starPattern.length; y++) {
+        for (let x = 0; x < starPattern[y].length; x++) {
+          if (starPattern[y][x]) {
+            drawPixel(cx + x * scale - 3 * scale, cy + y * scale - 3 * scale, color, size);
+          }
+        }
+      }
+    }
+
+    function drawPixelHeart(cx, cy, color, scale = 1, size = PIXEL_SIZE) {
+      const heartPattern = [
+        [0,1,1,0,0,1,1,0],
+        [1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,1,0],
+        [0,0,1,1,1,1,0,0],
+        [0,0,0,1,1,0,0,0],
+      ];
+      for (let y = 0; y < heartPattern.length; y++) {
+        for (let x = 0; x < heartPattern[y].length; x++) {
+          if (heartPattern[y][x]) {
+            drawPixel(cx + x * scale - 4 * scale, cy + y * scale - 4 * scale, color, size);
+          }
+        }
+      }
+    }
+
+    // ===== 角色绘制 =====
+    // 女生：粉色系
+    function drawGirl(x, y, expression, walking, frame, size = PIXEL_SIZE) {
+      const skinColor = '#ffdab9';
+      const skinShadow = '#e8b896';
+      const hairColor = '#6b3a4a';
+      const hairLight = '#8a4d5e';
+      const dressColor = '#ff8fab';
+      const dressDark = '#e07090';
+      const shoeColor = '#7a3a5a';
+      const eyeColor = '#2c1810';
+
+      const headY = y;
+      const bodyY = y + 14;
+      const legY = y + 26;
+      const legOffset = walking ? (Math.floor(frame / 8) % 2 === 0 ? 1 : -1) : 0;
+
+      // 头发
+      drawPixelRect(x - 5, headY, 10, 2, hairColor, size);
+      drawPixelRect(x - 6, headY + 2, 12, 3, hairColor, size);
+      // 脸
+      drawPixelRect(x - 6, headY + 5, 12, 7, skinColor, size);
+      // 两侧头发
+      drawPixelRect(x - 7, headY + 5, 2, 5, hairColor, size);
+      drawPixelRect(x + 5, headY + 5, 2, 5, hairColor, size);
+      drawPixelRect(x - 6, headY + 10, 12, 4, hairColor, size);
+      drawPixelRect(x - 7, headY + 11, 14, 2, hairLight, size);
+
+      // 表情
+      if (expression === 'sad') {
+        drawPixelRect(x - 3, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#aa4444', size);
+      } else if (expression === 'happy') {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 2, headY + 10, 4, 1, '#ff5577', size);
+      } else if (expression === 'determined') {
+        drawPixelRect(x - 3, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#aa4444', size);
+      } else if (expression === 'kneeling') {
+        drawPixelRect(x - 3, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#aa4444', size);
+      } else {
+        drawPixelRect(x - 3, headY + 6, 2, 3, eyeColor, size);
+        drawPixelRect(x + 1, headY + 6, 2, 3, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 2, '#ff5577', size);
+      }
+
+      // 身体（连衣裙）
+      drawPixelRect(x - 6, bodyY, 12, 12, dressColor, size);
+      drawPixelRect(x - 6, bodyY, 2, 12, dressDark, size);
+      drawPixelRect(x + 4, bodyY, 2, 12, dressDark, size);
+      drawPixelRect(x - 6, bodyY + 10, 12, 2, dressDark, size);
+
+      // 手臂
+      const armOffset = walking ? (Math.floor(frame / 6) % 2 === 0 ? 1 : -1) : 0;
+      drawPixelRect(x - 8, bodyY + 2 + armOffset, 2, 8, skinColor, size);
+      drawPixelRect(x + 6, bodyY + 2 - armOffset, 2, 8, skinColor, size);
+
+      // 腿
+      drawPixelRect(x - 4, legY, 3, 8 + legOffset, skinColor, size);
+      drawPixelRect(x + 1, legY, 3, 8 - legOffset, skinColor, size);
+      drawPixelRect(x - 5, legY + 8 + legOffset, 4, 2, shoeColor, size);
+      drawPixelRect(x, legY + 8 - legOffset, 4, 2, shoeColor, size);
+    }
+
+    // 男生：蓝色系
+    function drawBoy(x, y, expression, walking, frame, size = PIXEL_SIZE) {
+      const skinColor = '#ffdab9';
+      const hairColor = '#1a2a4a';
+      const hairLight = '#2a3a5a';
+      const shirtColor = '#4a90d9';
+      const shirtDark = '#3a7ac9';
+      const pantsColor = '#2d3a5a';
+      const shoeColor = '#1a1a2e';
+      const eyeColor = '#1a1a2e';
+
+      const headY = y;
+      const bodyY = y + 14;
+      const legY = y + 26;
+      const legOffset = walking ? (Math.floor(frame / 8) % 2 === 0 ? 1 : -1) : 0;
+
+      // 头发
+      drawPixelRect(x - 5, headY, 10, 3, hairColor, size);
+      drawPixelRect(x - 6, headY + 3, 12, 2, hairColor, size);
+      // 脸
+      drawPixelRect(x - 6, headY + 5, 12, 7, skinColor, size);
+      drawPixelRect(x - 7, headY + 5, 2, 4, hairColor, size);
+      drawPixelRect(x + 5, headY + 5, 2, 4, hairColor, size);
+
+      // 表情
+      if (expression === 'happy') {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 2, headY + 10, 4, 1, '#cc6666', size);
+      } else if (expression === 'determined') {
+        drawPixelRect(x - 3, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 1, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#cc6666', size);
+      } else {
+        drawPixelRect(x - 3, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x + 1, headY + 7, 2, 2, eyeColor, size);
+        drawPixelRect(x - 1, headY + 10, 2, 1, '#aa5555', size);
+      }
+
+      // 身体
+      drawPixelRect(x - 6, bodyY, 12, 12, shirtColor, size);
+      drawPixelRect(x - 6, bodyY, 2, 12, shirtDark, size);
+      drawPixelRect(x + 4, bodyY, 2, 12, shirtDark, size);
+      drawPixelRect(x - 2, bodyY, 4, 3, shirtDark, size);
+
+      // 手臂
+      const armOffset = walking ? (Math.floor(frame / 6) % 2 === 0 ? 1 : -1) : 0;
+      drawPixelRect(x - 8, bodyY + 2 + armOffset, 2, 8, skinColor, size);
+      drawPixelRect(x + 6, bodyY + 2 - armOffset, 2, 8, skinColor, size);
+
+      // 腿
+      drawPixelRect(x - 4, legY, 3, 8 + legOffset, pantsColor, size);
+      drawPixelRect(x + 1, legY, 3, 8 - legOffset, pantsColor, size);
+      drawPixelRect(x - 5, legY + 8 + legOffset, 4, 2, shoeColor, size);
+      drawPixelRect(x, legY + 8 - legOffset, 4, 2, shoeColor, size);
+    }
+
+    // 怪兽：深紫色系
+    function drawMonster(x, y, scale, frame, state, size = PIXEL_SIZE) {
+      const s = scale; // 缩放
+      const bodyColor = '#4a148c';
+      const bodyDark = '#3a0e6e';
+      const bodyLight = '#6a1fb0';
+      const eyeColor = '#ff1744';
+      const eyeGlow = '#ff5577';
+      const teethColor = '#ffffff';
+      const clawColor = '#e91e63';
+
+      const breath = Math.sin(frame * 0.06) * 2;
+      const baseY = y + breath;
+
+      // 阴影/光晕
+      if (state !== 'shatter') {
+        ctx.globalAlpha = 0.3;
+        drawPixelRect(x - 20 * s, baseY + 30 * s, 40 * s, 4 * s, '#1a0a2e', size);
+        ctx.globalAlpha = 1;
+      }
+
+      // 身体主体（巨大）
+      drawPixelRect(x - 16 * s, baseY, 32 * s, 30 * s, bodyColor, size);
+      drawPixelRect(x - 16 * s, baseY, 32 * s, 4 * s, bodyLight, size);
+      drawPixelRect(x - 16 * s, baseY + 26 * s, 32 * s, 4 * s, bodyDark, size);
+      drawPixelRect(x - 16 * s, baseY, 4 * s, 30 * s, bodyDark, size);
+      drawPixelRect(x + 12 * s, baseY, 4 * s, 30 * s, bodyDark, size);
+
+      // 头部（顶部突出的角）
+      drawPixelRect(x - 14 * s, baseY - 10 * s, 28 * s, 12 * s, bodyColor, size);
+      drawPixelRect(x - 14 * s, baseY - 10 * s, 28 * s, 3 * s, bodyLight, size);
+
+      // 角
+      drawPixelRect(x - 14 * s, baseY - 16 * s, 4 * s, 6 * s, bodyDark, size);
+      drawPixelRect(x + 10 * s, baseY - 16 * s, 4 * s, 6 * s, bodyDark, size);
+      drawPixelRect(x - 15 * s, baseY - 18 * s, 3 * s, 3 * s, bodyDark, size);
+      drawPixelRect(x + 12 * s, baseY - 18 * s, 3 * s, 3 * s, bodyDark, size);
+
+      // 眼睛（红色发光）
+      const eyeBlink = Math.floor(frame / 30) % 8 === 0 ? 0 : 1;
+      if (eyeBlink && state !== 'shatter') {
+        // 眼睛光晕
+        ctx.globalAlpha = 0.4;
+        drawPixelRect(x - 10 * s, baseY - 6 * s, 8 * s, 5 * s, eyeGlow, size);
+        drawPixelRect(x + 2 * s, baseY - 6 * s, 8 * s, 5 * s, eyeGlow, size);
+        ctx.globalAlpha = 1;
+        drawPixelRect(x - 8 * s, baseY - 5 * s, 4 * s, 3 * s, eyeColor, size);
+        drawPixelRect(x + 4 * s, baseY - 5 * s, 4 * s, 3 * s, eyeColor, size);
+        drawPixelRect(x - 7 * s, baseY - 4 * s, 2 * s, 1 * s, '#ffff88', size);
+        drawPixelRect(x + 5 * s, baseY - 4 * s, 2 * s, 1 * s, '#ffff88', size);
+      }
+
+      // 嘴巴 + 牙齿
+      if (state === 'attack') {
+        drawPixelRect(x - 8 * s, baseY + 2 * s, 16 * s, 4 * s, '#1a0a1a', size);
+        drawPixelRect(x - 8 * s, baseY + 2 * s, 2 * s, 2 * s, teethColor, size);
+        drawPixelRect(x - 4 * s, baseY + 2 * s, 2 * s, 2 * s, teethColor, size);
+        drawPixelRect(x, baseY + 2 * s, 2 * s, 2 * s, teethColor, size);
+        drawPixelRect(x + 4 * s, baseY + 2 * s, 2 * s, 2 * s, teethColor, size);
+      } else if (state !== 'shatter') {
+        drawPixelRect(x - 6 * s, baseY + 3 * s, 12 * s, 2 * s, '#1a0a1a', size);
+        drawPixelRect(x - 5 * s, baseY + 3 * s, 2 * s, 1 * s, teethColor, size);
+        drawPixelRect(x - 1 * s, baseY + 3 * s, 2 * s, 1 * s, teethColor, size);
+        drawPixelRect(x + 3 * s, baseY + 3 * s, 2 * s, 1 * s, teethColor, size);
+      }
+
+      // 手臂（爪子）张牙舞爪
+      const armWave = Math.sin(frame * 0.1) * 3;
+      if (state !== 'shatter') {
+        // 左臂
+        drawPixelRect(x - 22 * s, baseY + 4 * s + armWave, 6 * s, 4 * s, bodyColor, size);
+        drawPixelRect(x - 26 * s, baseY + 4 * s + armWave, 4 * s, 3 * s, bodyDark, size);
+        // 爪子
+        drawPixelRect(x - 28 * s, baseY + 3 * s + armWave, 2 * s, 1 * s, clawColor, size);
+        drawPixelRect(x - 28 * s, baseY + 6 * s + armWave, 2 * s, 1 * s, clawColor, size);
+        // 右臂
+        drawPixelRect(x + 16 * s, baseY + 4 * s - armWave, 6 * s, 4 * s, bodyColor, size);
+        drawPixelRect(x + 22 * s, baseY + 4 * s - armWave, 4 * s, 3 * s, bodyDark, size);
+        // 爪子
+        drawPixelRect(x + 26 * s, baseY + 3 * s - armWave, 2 * s, 1 * s, clawColor, size);
+        drawPixelRect(x + 26 * s, baseY + 6 * s - armWave, 2 * s, 1 * s, clawColor, size);
+      }
+    }
+
+    // 怪兽碎裂粒子
+    let monsterParticles = [];
+    function initMonsterParticles(x, y) {
+      monsterParticles = [];
+      const colors = ['#4a148c', '#6a1fb0', '#ff1744', '#ff5577', '#e91e63', '#ffaa00', '#ffffff'];
+      for (let i = 0; i < 60; i++) {
+        monsterParticles.push({
+          x: x + (Math.random() - 0.5) * 40,
+          y: y + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 0.5) * 4 - 1,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 2 + Math.floor(Math.random() * 3),
+          life: 1,
+        });
+      }
+    }
+
+    function updateMonsterParticles() {
+      monsterParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.1;
+        p.life -= 0.015;
+      });
+      monsterParticles = monsterParticles.filter(p => p.life > 0);
+    }
+
+    function drawMonsterParticles(size = PIXEL_SIZE) {
+      monsterParticles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        drawPixelRect(p.x, p.y, p.size, p.size, p.color, size);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // ===== 场景绘制 =====
+    // 第一幕：内心的怪兽
+    function drawAct1(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      // 昏暗的房间
+      const bgColors = ['#0a0a1a', '#1a0a2e', '#2a1a3e'];
+      for (let y = 0; y < ph; y++) {
+        const t = y / ph;
+        let color = bgColors[0];
+        if (t > 0.4) color = bgColors[1];
+        if (t > 0.75) color = bgColors[2];
+        drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+      }
+
+      // 地板
+      const floorY = ph * 0.78;
+      drawPixelRect(0, floorY, pw, ph - floorY, '#1a1530', PIXEL_SIZE);
+      drawPixelRect(0, floorY, pw, 2, '#0a0820', PIXEL_SIZE);
+
+      // 墙上的窗户（微光）
+      const winX = pw * 0.12;
+      const winY = ph * 0.2;
+      drawPixelRect(winX, winY, 20, 24, '#2a2a4e', PIXEL_SIZE);
+      drawPixelRect(winX + 2, winY + 2, 16, 20, '#3a3a5e', PIXEL_SIZE);
+      drawPixelRect(winX + 9, winY + 2, 2, 20, '#2a2a4e', PIXEL_SIZE);
+      drawPixelRect(winX + 2, winY + 11, 16, 2, '#2a2a4e', PIXEL_SIZE);
+      // 月光
+      const moonGlow = Math.sin(frame * 0.03) * 0.1 + 0.3;
+      ctx.globalAlpha = moonGlow;
+      drawPixelRect(winX + 2, winY + 2, 16, 20, '#5a6a8e', PIXEL_SIZE);
+      ctx.globalAlpha = 1;
+
+      // 巨大的怪兽影子（背景）
+      const monsterX = pw * 0.7;
+      const monsterY = floorY - 60;
+      ctx.globalAlpha = 0.5;
+      drawMonster(monsterX, monsterY, 1.4, frame, 'idle', PIXEL_SIZE);
+      ctx.globalAlpha = 1;
+
+      // 女生坐在地上
+      const girlX = pw * 0.35;
+      const girlY = floorY - 22;
+
+      if (stage === 0) {
+        // 坐着的姿势（简化：直接用站立绘制，位置低一些表示坐着）
+        const bobOffset = Math.sin(frame * 0.08) * 1;
+        drawGirl(girlX, girlY + bobOffset, 'sad', false, frame, PIXEL_SIZE);
+      } else {
+        const bobOffset = Math.sin(frame * 0.08) * 1;
+        drawGirl(girlX, girlY + bobOffset, 'sad', false, frame, PIXEL_SIZE);
+      }
+
+      // 眼泪
+      const tearFrame1 = Math.floor(frame / 6) % 16;
+      if (tearFrame1 < 14) {
+        const tearY = girlY + 8 + tearFrame1;
+        if (tearY < floorY - 4) {
+          drawPixelRect(girlX - 2, tearY, 1, 2, '#87ceeb', PIXEL_SIZE);
+        }
+      }
+      const tearFrame2 = Math.floor(frame / 6 + 8) % 16;
+      if (tearFrame2 < 14) {
+        const tearY = girlY + 9 + tearFrame2;
+        if (tearY < floorY - 4) {
+          drawPixelRect(girlX + 2, tearY, 1, 2, '#87ceeb', PIXEL_SIZE);
+        }
+      }
+
+      // 暴风雨效果（背景闪电）
+      if (stage === 1 && Math.floor(frame / 80) % 3 === 0 && frame % 80 < 6) {
+        ctx.globalAlpha = 0.3;
+        drawPixelRect(0, 0, pw, ph, '#ffffff', PIXEL_SIZE);
+        ctx.globalAlpha = 1;
+      }
+
+      // 标题
+      ctx.fillStyle = '#b388ff';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第一幕：内心的怪兽', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+
+      if (stage >= 1) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击继续 →', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+    }
+
+    // 第二幕：坚强的日常
+    function drawAct2(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      // 时间流逝（日升日落循环）
+      const dayProgress = (frame * 0.005) % 1;
+      let skyTop, skyBottom;
+      if (dayProgress < 0.25) {
+        // 早晨
+        skyTop = '#1a2a5e';
+        skyBottom = '#ff9966';
+      } else if (dayProgress < 0.5) {
+        // 白天
+        skyTop = '#4a90d9';
+        skyBottom = '#87ceeb';
+      } else if (dayProgress < 0.75) {
+        // 黄昏
+        skyTop = '#2a3a6e';
+        skyBottom = '#ff7a45';
+      } else {
+        // 夜晚
+        skyTop = '#0a0a2e';
+        skyBottom = '#1a1a4e';
+      }
+
+      for (let y = 0; y < ph * 0.6; y++) {
+        const t = y / (ph * 0.6);
+        const r1 = parseInt(skyTop.slice(1, 3), 16);
+        const g1 = parseInt(skyTop.slice(3, 5), 16);
+        const b1 = parseInt(skyTop.slice(5, 7), 16);
+        const r2 = parseInt(skyBottom.slice(1, 3), 16);
+        const g2 = parseInt(skyBottom.slice(3, 5), 16);
+        const b2 = parseInt(skyBottom.slice(5, 7), 16);
+        const r = Math.floor(r1 + (r2 - r1) * t);
+        const g = Math.floor(g1 + (g2 - g1) * t);
+        const b = Math.floor(b1 + (b2 - b1) * t);
+        drawPixelRect(0, y, pw, 1, `rgb(${r},${g},${b})`, PIXEL_SIZE);
+      }
+
+      // 太阳/月亮
+      const sunX = pw * 0.85;
+      const sunY = ph * 0.15 + Math.sin(dayProgress * Math.PI * 2) * 20;
+      if (dayProgress < 0.75) {
+        drawPixelStar(sunX, sunY, '#ffee88', 2, PIXEL_SIZE);
+      } else {
+        drawPixelStar(sunX, sunY, '#ddddff', 2, PIXEL_SIZE);
+      }
+
+      // 地面
+      const groundY = ph * 0.7;
+      drawPixelRect(0, groundY, pw, ph - groundY, '#3a3a4e', PIXEL_SIZE);
+      drawPixelRect(0, groundY, pw, 2, '#2a2a3e', PIXEL_SIZE);
+
+      // 分屏竖线
+      ctx.globalAlpha = 0.3;
+      drawPixelRect(pw / 3, 0, 1, ph, '#ffffff', PIXEL_SIZE);
+      drawPixelRect(pw * 2 / 3, 0, 1, ph, '#ffffff', PIXEL_SIZE);
+      ctx.globalAlpha = 1;
+
+      // === 左：吃饭 ===
+      const leftX = pw / 6;
+      // 餐桌
+      drawPixelRect(leftX - 12, groundY - 14, 24, 3, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(leftX - 10, groundY - 11, 2, 11, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(leftX + 8, groundY - 11, 2, 11, '#8b4513', PIXEL_SIZE);
+      // 碗
+      drawPixelRect(leftX - 5, groundY - 18, 10, 4, '#ffffff', PIXEL_SIZE);
+      drawPixelRect(leftX - 4, groundY - 17, 8, 2, '#ffaa44', PIXEL_SIZE);
+      // 筷子
+      drawPixelRect(leftX + 6, groundY - 20, 1, 6, '#daa520', PIXEL_SIZE);
+      drawPixelRect(leftX + 8, groundY - 20, 1, 6, '#daa520', PIXEL_SIZE);
+      // 女生坐着吃饭
+      drawGirl(leftX - 16, groundY - 28, 'determined', false, frame, PIXEL_SIZE);
+
+      // === 中：健身（举哑铃）===
+      const midX = pw / 2;
+      const liftOffset = Math.sin(frame * 0.12) * 4;
+      // 女生
+      drawGirl(midX, groundY - 36, 'determined', false, frame, PIXEL_SIZE);
+      // 哑铃左
+      drawPixelRect(midX - 16, groundY - 36 + 4 - liftOffset, 4, 6, '#444444', PIXEL_SIZE);
+      drawPixelRect(midX - 18, groundY - 36 + 5 - liftOffset, 2, 4, '#222222', PIXEL_SIZE);
+      drawPixelRect(midX - 12, groundY - 36 + 5 - liftOffset, 2, 4, '#222222', PIXEL_SIZE);
+      // 哑铃右
+      drawPixelRect(midX + 12, groundY - 36 + 4 - liftOffset, 4, 6, '#444444', PIXEL_SIZE);
+      drawPixelRect(midX + 10, groundY - 36 + 5 - liftOffset, 2, 4, '#222222', PIXEL_SIZE);
+      drawPixelRect(midX + 16, groundY - 36 + 5 - liftOffset, 2, 4, '#222222', PIXEL_SIZE);
+
+      // === 右：看书学习 ===
+      const rightX = pw * 5 / 6;
+      drawGirl(rightX, groundY - 36, 'determined', false, frame, PIXEL_SIZE);
+      // 书
+      const bookY = groundY - 24;
+      drawPixelRect(rightX - 8, bookY, 16, 8, '#4a90d9', PIXEL_SIZE);
+      drawPixelRect(rightX - 7, bookY + 1, 14, 6, '#ffffff', PIXEL_SIZE);
+      drawPixelRect(rightX, bookY, 1, 8, '#2a5a99', PIXEL_SIZE);
+      // 书桌
+      drawPixelRect(rightX - 12, bookY + 8, 24, 3, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(rightX - 10, bookY + 11, 2, 13, '#8b4513', PIXEL_SIZE);
+      drawPixelRect(rightX + 8, bookY + 11, 2, 13, '#8b4513', PIXEL_SIZE);
+      // 台灯
+      drawPixelRect(rightX + 14, bookY - 4, 1, 8, '#666666', PIXEL_SIZE);
+      drawPixelRect(rightX + 12, bookY - 6, 5, 2, '#ffd700', PIXEL_SIZE);
+      ctx.globalAlpha = 0.2;
+      drawPixelRect(rightX + 10, bookY - 6, 9, 14, '#ffff88', PIXEL_SIZE);
+      ctx.globalAlpha = 1;
+
+      // 标题
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第二幕：坚强的日常', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+
+      if (stage >= 1) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击继续 →', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+    }
+
+    // 第三幕：勇敢面对
+    function drawAct3(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      // 紧张的红橙色调
+      const bgColors = ['#2a0a0a', '#5a1a0a', '#8a2a0a'];
+      for (let y = 0; y < ph; y++) {
+        const t = y / ph;
+        let color = bgColors[0];
+        if (t > 0.4) color = bgColors[1];
+        if (t > 0.75) color = bgColors[2];
+        drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+      }
+
+      // 战斗气氛闪烁
+      if (stage >= 1 && Math.floor(frame / 30) % 4 === 0 && frame % 30 < 4) {
+        ctx.globalAlpha = 0.2;
+        drawPixelRect(0, 0, pw, ph, '#ff6600', PIXEL_SIZE);
+        ctx.globalAlpha = 1;
+      }
+
+      const groundY = ph * 0.8;
+      drawPixelRect(0, groundY, pw, ph - groundY, '#3a1010', PIXEL_SIZE);
+      drawPixelRect(0, groundY, pw, 2, '#2a0808', PIXEL_SIZE);
+
+      // 怪兽
+      const monsterX = pw * 0.72;
+      const monsterY = groundY - 60;
+
+      // 女生位置
+      let girlX, girlY, girlExpr;
+      let monsterState = 'idle';
+
+      if (stage === 0) {
+        // 女生握拳站在怪兽前
+        girlX = pw * 0.3;
+        girlY = groundY - 36;
+        girlExpr = 'determined';
+        drawMonster(monsterX, monsterY, 1.2, frame, 'idle', PIXEL_SIZE);
+      } else if (stage === 1) {
+        // 冲上去战斗，碰撞特效
+        const fightProgress = Math.min((frame % 60) / 60, 1);
+        girlX = pw * 0.3 + fightProgress * (pw * 0.55 - pw * 0.3);
+        girlY = groundY - 36;
+        girlExpr = 'determined';
+        monsterState = 'attack';
+        drawMonster(monsterX, monsterY, 1.2, frame, 'attack', PIXEL_SIZE);
+
+        // 碰撞特效
+        if (frame % 60 > 30 && frame % 60 < 50) {
+          const sparkX = monsterX - 16;
+          const sparkY = monsterY + 15;
+          for (let i = 0; i < 6; i++) {
+            const sx = sparkX + (Math.random() - 0.5) * 12;
+            const sy = sparkY + (Math.random() - 0.5) * 12;
+            const cols = ['#ffff00', '#ff6600', '#ffffff', '#ff1744'];
+            drawPixelRect(sx, sy, 2, 2, cols[Math.floor(Math.random() * 4)], PIXEL_SIZE);
+          }
+        }
+      } else {
+        // 被打退，单膝跪地
+        girlX = pw * 0.25;
+        girlY = groundY - 24;
+        girlExpr = 'kneeling';
+        drawMonster(monsterX, monsterY, 1.2, frame, 'idle', PIXEL_SIZE);
+
+        // 撞击星星
+        const dizzyFrame = Math.floor(frame / 8) % 3;
+        for (let i = 0; i < 3; i++) {
+          const dx = girlX - 6 + i * 6;
+          const dy = girlY - 8 + Math.sin(frame * 0.2 + i) * 2;
+          drawPixelStar(dx, dy, ['#ffff88', '#ffaa00', '#ffffff'][(i + dizzyFrame) % 3], 1, PIXEL_SIZE);
+        }
+      }
+
+      // 绘制女生（跪地时位置更低）
+      if (stage === 2) {
+        // 跪地姿势（简化）
+        drawGirl(girlX, girlY, 'sad', false, frame, PIXEL_SIZE);
+        // 表示跪地的额外阴影
+        ctx.globalAlpha = 0.4;
+        drawPixelRect(girlX - 8, groundY - 2, 16, 2, '#000000', PIXEL_SIZE);
+        ctx.globalAlpha = 1;
+      } else {
+        drawGirl(girlX, girlY, girlExpr, stage === 1, frame, PIXEL_SIZE);
+      }
+
+      // 标题
+      ctx.fillStyle = '#ff8866';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第三幕：勇敢面对', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+
+      if (stage >= 2) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击继续 →', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+    }
+
+    // 第四幕：他的出现
+    function drawAct4(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      // 温暖的橙粉色调
+      const bgColors = ['#3a1a2a', '#7a3a4a', '#bb6677'];
+      for (let y = 0; y < ph; y++) {
+        const t = y / ph;
+        let color = bgColors[0];
+        if (t > 0.4) color = bgColors[1];
+        if (t > 0.75) color = bgColors[2];
+        drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+      }
+
+      const groundY = ph * 0.78;
+      drawPixelRect(0, groundY, pw, ph - groundY, '#5a3a2a', PIXEL_SIZE);
+      drawPixelRect(0, groundY, pw, 2, '#3a2a1a', PIXEL_SIZE);
+
+      // 温暖光晕
+      const warmGlow = Math.sin(frame * 0.04) * 0.1 + 0.25;
+      ctx.globalAlpha = warmGlow;
+      drawPixelRect(0, 0, pw, ph, '#ff9966', PIXEL_SIZE);
+      ctx.globalAlpha = 1;
+
+      if (stage === 0) {
+        // 女生跪地，男生从右走来伸出手
+        const girlX = pw * 0.35;
+        const girlY = groundY - 24;
+        drawGirl(girlX, girlY, 'sad', false, frame, PIXEL_SIZE);
+
+        // 男生从右走来
+        const boyStartX = pw + 20;
+        const boyEndX = pw * 0.62;
+        const walkProgress = Math.min(frame * 0.008, 1);
+        const boyX = boyStartX - (boyStartX - boyEndX) * walkProgress;
+        const boyY = groundY - 36;
+
+        if (walkProgress < 1) {
+          drawBoy(boyX, boyY, 'happy', true, frame, PIXEL_SIZE);
+        } else {
+          // 伸出手
+          drawBoy(boyX, boyY, 'happy', false, frame, PIXEL_SIZE);
+          // 伸出的手（指向女生）
+          drawPixelRect(boyX - 10, boyY + 16, 4, 2, '#ffdab9', PIXEL_SIZE);
+          drawPixelRect(boyX - 14, boyY + 16, 2, 2, '#ffdab9', PIXEL_SIZE);
+
+          // 闪光
+          const sparkAlpha = Math.sin(frame * 0.15) * 0.3 + 0.7;
+          ctx.globalAlpha = sparkAlpha;
+          drawPixelStar(boyX - 14, boyY + 14, '#ffee88', 1, PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        // 两人一起健身 + 学习
+        const girlX = pw * 0.3;
+        const boyX = pw * 0.7;
+        const girlY = groundY - 36;
+        const boyY = groundY - 36;
+
+        // 左侧：一起学习
+        drawGirl(girlX - 8, girlY, 'happy', false, frame, PIXEL_SIZE);
+        drawBoy(girlX + 8, boyY, 'happy', false, frame, PIXEL_SIZE);
+        // 书
+        const bookY = groundY - 24;
+        drawPixelRect(girlX - 2, bookY, 12, 6, '#4a90d9', PIXEL_SIZE);
+        drawPixelRect(girlX - 1, bookY + 1, 10, 4, '#ffffff', PIXEL_SIZE);
+
+        // 右侧：一起举哑铃
+        const liftOffset = Math.sin(frame * 0.12) * 4;
+        drawGirl(boyX - 10, girlY, 'determined', false, frame, PIXEL_SIZE);
+        drawBoy(boyX + 10, boyY, 'determined', false, frame, PIXEL_SIZE);
+        // 哑铃
+        drawPixelRect(boyX - 26, boyY + 4 - liftOffset, 4, 6, '#444444', PIXEL_SIZE);
+        drawPixelRect(boyX + 22, boyY + 4 - liftOffset, 4, 6, '#444444', PIXEL_SIZE);
+
+        // 进步光芒特效
+        for (let i = 0; i < 8; i++) {
+          const angle = (frame * 0.03 + i * Math.PI / 4) % (Math.PI * 2);
+          const r = 30 + Math.sin(frame * 0.05 + i) * 8;
+          const sx = pw / 2 + Math.cos(angle) * r;
+          const sy = ph * 0.4 + Math.sin(angle) * r;
+          ctx.globalAlpha = 0.6;
+          drawPixelStar(sx, sy, ['#ffee88', '#ffaa44', '#ffffff'][i % 3], 1, PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+
+        // 上升光点
+        for (let i = 0; i < 6; i++) {
+          const upX = pw * 0.5 + (i - 3) * 16;
+          const upY = groundY - ((frame * 0.5 + i * 30) % 80);
+          ctx.globalAlpha = 1 - ((frame * 0.5 + i * 30) % 80) / 80;
+          drawPixelRect(upX, upY, 2, 2, '#ffee88', PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // 标题
+      ctx.fillStyle = '#ffccaa';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第四幕：他的出现', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+
+      if (stage >= 1) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击继续 →', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+    }
+
+    // 第五幕：携手胜利
+    function drawAct5(frame, stage) {
+      const pw = canvas.width / PIXEL_SIZE;
+      const ph = canvas.height / PIXEL_SIZE;
+
+      if (stage < 2) {
+        // 战斗阶段：明亮但带紧张感
+        const bgColors = ['#2a3a5e', '#5a7a9e', '#9abbd9'];
+        for (let y = 0; y < ph; y++) {
+          const t = y / ph;
+          let color = bgColors[0];
+          if (t > 0.4) color = bgColors[1];
+          if (t > 0.75) color = bgColors[2];
+          drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+        }
+      } else {
+        // 胜利阶段：明亮阳光
+        const bgColors = ['#87ceeb', '#aaddff', '#cceeff'];
+        for (let y = 0; y < ph; y++) {
+          const t = y / ph;
+          let color = bgColors[0];
+          if (t > 0.4) color = bgColors[1];
+          if (t > 0.75) color = bgColors[2];
+          drawPixelRect(0, y, pw, 1, color, PIXEL_SIZE);
+        }
+      }
+
+      const groundY = ph * 0.8;
+      drawPixelRect(0, groundY, pw, ph - groundY, stage >= 2 ? '#5aad5a' : '#3a5a3a', PIXEL_SIZE);
+      drawPixelRect(0, groundY, pw, 2, stage >= 2 ? '#3a8d3a' : '#2a4a2a', PIXEL_SIZE);
+
+      // 太阳
+      const sunX = pw * 0.85;
+      const sunY = ph * 0.18;
+      if (stage >= 2) {
+        drawPixelStar(sunX, sunY, '#ffff88', 3, PIXEL_SIZE);
+        drawPixelStar(sunX, sunY, '#ffee44', 2, PIXEL_SIZE);
+        ctx.globalAlpha = 0.2;
+        ctx.beginPath();
+        ctx.arc(sunX * PIXEL_SIZE, sunY * PIXEL_SIZE, 30 * PIXEL_SIZE, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffff88';
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      const monsterX = pw * 0.72;
+      const monsterY = groundY - 56;
+      const girlX = pw * 0.3;
+      const boyX = pw * 0.45;
+      const girlY = groundY - 36;
+      const boyY = groundY - 36;
+
+      if (stage === 0) {
+        // 两人并肩站好，发光
+        drawGirl(girlX, girlY, 'determined', false, frame, PIXEL_SIZE);
+        drawBoy(boyX, boyY, 'determined', false, frame, PIXEL_SIZE);
+        drawMonster(monsterX, monsterY, 1.1, frame, 'idle', PIXEL_SIZE);
+
+        // 发光特效
+        for (let i = 0; i < 10; i++) {
+          const angle = (frame * 0.04 + i * Math.PI / 5) % (Math.PI * 2);
+          const r = 20 + Math.sin(frame * 0.08 + i) * 6;
+          const cx = (girlX + boyX) / 2;
+          const cy = girlY + 10;
+          const sx = cx + Math.cos(angle) * r;
+          const sy = cy + Math.sin(angle) * r;
+          ctx.globalAlpha = 0.7;
+          drawPixelStar(sx, sy, ['#ffee88', '#ffffff', '#ffaaff'][i % 3], 1, PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      } else if (stage === 1) {
+        // 出拳击中怪兽，怪兽碎裂
+        const punchProgress = Math.min((frame % 50) / 50, 1);
+        const girlPunchX = girlX + punchProgress * 30;
+        const boyPunchX = boyX + punchProgress * 30;
+
+        drawGirl(girlX, girlY, 'determined', false, frame, PIXEL_SIZE);
+        drawBoy(boyX, boyY, 'determined', false, frame, PIXEL_SIZE);
+
+        // 出拳特效
+        drawPixelRect(girlPunchX + 8, girlY + 16, 4, 3, '#ffdab9', PIXEL_SIZE);
+        drawPixelRect(boyPunchX + 8, boyY + 16, 4, 3, '#ffdab9', PIXEL_SIZE);
+
+        if (frame % 50 > 35) {
+          // 怪兽碎裂
+          if (monsterParticles.length === 0) {
+            initMonsterParticles(monsterX, monsterY + 20);
+          }
+        } else {
+          drawMonster(monsterX, monsterY, 1.1, frame, 'attack', PIXEL_SIZE);
+          // 撞击特效
+          for (let i = 0; i < 8; i++) {
+            const sx = monsterX - 16 + (Math.random() - 0.5) * 16;
+            const sy = monsterY + 15 + (Math.random() - 0.5) * 16;
+            const cols = ['#ffff00', '#ff6600', '#ffffff', '#ff1744', '#ffaa44'];
+            drawPixelRect(sx, sy, 3, 3, cols[Math.floor(Math.random() * 5)], PIXEL_SIZE);
+          }
+        }
+
+        updateMonsterParticles();
+        drawMonsterParticles(PIXEL_SIZE);
+      } else {
+        // 胜利！阳光、花朵、蝴蝶
+        drawGirl(girlX, girlY, 'happy', false, frame, PIXEL_SIZE);
+        drawBoy(boyX, boyY, 'happy', false, frame, PIXEL_SIZE);
+
+        updateMonsterParticles();
+        drawMonsterParticles(PIXEL_SIZE);
+
+        // 花朵
+        const flowers = [
+          { x: pw * 0.1, c: '#ff6b8a' }, { x: pw * 0.18, c: '#ffdd44' },
+          { x: pw * 0.25, c: '#ff88cc' }, { x: pw * 0.55, c: '#ff6b8a' },
+          { x: pw * 0.62, c: '#ffdd44' }, { x: pw * 0.8, c: '#ff88cc' },
+          { x: pw * 0.9, c: '#ff6b8a' },
+        ];
+        flowers.forEach((f, i) => {
+          const fY = groundY - 6 + Math.sin(frame * 0.05 + i) * 1;
+          // 茎
+          drawPixelRect(f.x, fY, 1, 6, '#3a8d3a', PIXEL_SIZE);
+          // 花
+          drawPixelRect(f.x - 1, fY - 2, 3, 3, f.c, PIXEL_SIZE);
+          drawPixelRect(f.x, fY - 1, 1, 1, '#ffff88', PIXEL_SIZE);
+        });
+
+        // 蝴蝶飞舞
+        for (let i = 0; i < 4; i++) {
+          const bX = pw * 0.2 + Math.sin(frame * 0.04 + i * 1.5) * 80 + i * 60;
+          const bY = ph * 0.35 + Math.cos(frame * 0.06 + i) * 30;
+          const wingFlap = Math.floor(frame / 4) % 2;
+          const bColor = ['#ff6b8a', '#ffdd44', '#ff88cc', '#ffaaff'][i];
+          drawPixelRect(bX, bY, 1, 2, '#2c1810', PIXEL_SIZE);
+          if (wingFlap) {
+            drawPixelRect(bX - 2, bY, 2, 2, bColor, PIXEL_SIZE);
+            drawPixelRect(bX + 1, bY, 2, 2, bColor, PIXEL_SIZE);
+          } else {
+            drawPixelRect(bX - 1, bY, 1, 2, bColor, PIXEL_SIZE);
+            drawPixelRect(bX + 1, bY, 1, 2, bColor, PIXEL_SIZE);
+          }
+        }
+
+        // 彩虹粒子
+        for (let i = 0; i < 6; i++) {
+          const rX = (i * 50 + frame * 0.3) % pw;
+          const rY = ph * 0.25 + Math.sin(frame * 0.03 + i) * 10;
+          const cols = ['#ff6b8a', '#ffaa44', '#ffee44', '#88dd66', '#66bbff', '#aa88ff'];
+          ctx.globalAlpha = 0.7;
+          drawPixelStar(rX, rY, cols[i], 1, PIXEL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // 标题
+      ctx.fillStyle = stage >= 2 ? '#2a8d2a' : '#ffffff';
+      ctx.font = '8px "Press Start 2P", cursive';
+      ctx.textAlign = 'left';
+      ctx.fillText('第五幕：携手胜利', 8 * PIXEL_SIZE, 8 * PIXEL_SIZE);
+
+      if (stage >= 2) {
+        const hintAlpha = Math.sin(frame * 0.08) * 0.3 + 0.7;
+        ctx.fillStyle = `rgba(255, 255, 255, ${hintAlpha})`;
+        ctx.font = '8px "Press Start 2P", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击重新播放 ♥', (pw / 2) * PIXEL_SIZE, (ph - 8) * PIXEL_SIZE);
+      }
+    }
+
+    // ===== UI 更新 =====
+    function updateUI() {
+      storyText.textContent = SCENE_TEXTS[currentScene][stage];
+
+      SCENES.forEach((scene, idx) => {
+        const dot = document.getElementById('scene' + idx);
+        if (currentScene === scene) {
+          dot.className = 'scene-dot active';
+        } else if (SCENES.indexOf(currentScene) > idx) {
+          dot.className = 'scene-dot past';
+        } else {
+          dot.className = 'scene-dot';
+        }
+      });
+
+      const numStages = SCENE_STAGES[currentScene];
+      stageDotsContainer.innerHTML = '';
+      for (let i = 0; i < numStages; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'stage-dot' + (i <= stage ? ' active' : '');
+        stageDotsContainer.appendChild(dot);
+      }
+    }
+
+    // ===== 动画主循环 =====
+    function animate() {
+      frame++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (currentScene === 'act1') drawAct1(frame, stage);
+      else if (currentScene === 'act2') drawAct2(frame, stage);
+      else if (currentScene === 'act3') drawAct3(frame, stage);
+      else if (currentScene === 'act4') drawAct4(frame, stage);
+      else if (currentScene === 'act5') drawAct5(frame, stage);
+
+      if (isTransitioning) {
+        ctx.fillStyle = `rgba(10, 10, 20, ${transitionAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // ===== 点击推进剧情 =====
+    function handleClick() {
+      if (isTransitioning) return;
+
+      const maxStage = SCENE_STAGES[currentScene] - 1;
+
+      if (stage < maxStage) {
+        startTransition(() => {
+          stage++;
+        });
+      } else {
+        startTransition(() => {
+          const idx = SCENES.indexOf(currentScene);
+          if (idx < SCENES.length - 1) {
+            currentScene = SCENES[idx + 1];
+          } else {
+            // 重新播放
+            currentScene = 'act1';
+            monsterParticles = [];
+          }
+          stage = 0;
+          frame = 0;
+          monsterParticles = [];
+        });
+      }
+    }
+
+    function startTransition(callback) {
+      isTransitioning = true;
+      transitionAlpha = 0;
+
+      let alpha = 0;
+      const fadeOutInterval = setInterval(() => {
+        alpha += 0.06;
+        if (alpha >= 1) {
+          clearInterval(fadeOutInterval);
+          callback();
+          updateUI();
+          startSceneMusic();
+
+          let fadeInAlpha = 1;
+          const fadeInInterval = setInterval(() => {
+            fadeInAlpha -= 0.06;
+            if (fadeInAlpha <= 0) {
+              clearInterval(fadeInInterval);
+              transitionAlpha = 0;
+              isTransitioning = false;
+            } else {
+              transitionAlpha = fadeInAlpha;
+            }
+          }, 20);
+        } else {
+          transitionAlpha = alpha;
+        }
+      }, 20);
+    }
+
+    // ===== 8-bit 音乐（Web Audio API）=====
+    // 不同场景不同情绪
+    const SCENE_MUSIC = {
+      // 第一幕「内心的怪兽」— 阴暗中带着一丝不屈，小调起步后转大调上行，暗示困境中的希望
+      act1: {
+        notes: [
+          { f: 220.00, d: 0.3 }, { f: 261.63, d: 0.3 }, { f: 311.13, d: 0.5 },
+          { f: 293.66, d: 0.25 }, { f: 261.63, d: 0.25 }, { f: 311.13, d: 0.4 },
+          { f: 392.00, d: 0.25 }, { f: 349.23, d: 0.25 }, { f: 311.13, d: 0.5 },
+          { f: 392.00, d: 0.2 }, { f: 466.16, d: 0.2 }, { f: 523.25, d: 0.6 },
+        ],
+        type: 'triangle', vol: 0.07, tempo: 1.0,
+      },
+      // 第二幕「坚强的日常」— 稳定有力的节奏，像每天坚持的脚步，充满干劲
+      act2: {
+        notes: [
+          { f: 392.00, d: 0.15 }, { f: 392.00, d: 0.15 }, { f: 587.33, d: 0.15 }, { f: 523.25, d: 0.3 },
+          { f: 392.00, d: 0.15 }, { f: 523.25, d: 0.15 }, { f: 659.25, d: 0.3 },
+          { f: 587.33, d: 0.15 }, { f: 523.25, d: 0.15 }, { f: 440.00, d: 0.15 }, { f: 523.25, d: 0.3 },
+          { f: 659.25, d: 0.15 }, { f: 783.99, d: 0.15 }, { f: 659.25, d: 0.4 },
+        ],
+        type: 'square', vol: 0.07, tempo: 1.25,
+      },
+      // 第三幕「勇敢面对」— 紧张急促，低音高压交替，像心跳加速的冲锋
+      act3: {
+        notes: [
+          { f: 329.63, d: 0.12 }, { f: 329.63, d: 0.12 }, { f: 659.25, d: 0.12 }, { f: 523.25, d: 0.12 },
+          { f: 659.25, d: 0.12 }, { f: 880.00, d: 0.2 }, { f: 659.25, d: 0.12 }, { f: 523.25, d: 0.2 },
+          { f: 392.00, d: 0.12 }, { f: 392.00, d: 0.12 }, { f: 783.99, d: 0.12 }, { f: 659.25, d: 0.12 },
+          { f: 783.99, d: 0.12 }, { f: 1046.50, d: 0.2 }, { f: 783.99, d: 0.12 }, { f: 659.25, d: 0.25 },
+        ],
+        type: 'sawtooth', vol: 0.06, tempo: 1.35,
+      },
+      // 第四幕「他的出现」— 温暖明亮的大调，像阳光照进来，两个人并肩前行的轻盈感
+      act4: {
+        notes: [
+          { f: 523.25, d: 0.2 }, { f: 659.25, d: 0.2 }, { f: 783.99, d: 0.4 },
+          { f: 659.25, d: 0.2 }, { f: 523.25, d: 0.2 }, { f: 659.25, d: 0.4 },
+          { f: 440.00, d: 0.2 }, { f: 523.25, d: 0.2 }, { f: 659.25, d: 0.2 }, { f: 880.00, d: 0.4 },
+          { f: 783.99, d: 0.2 }, { f: 880.00, d: 0.2 }, { f: 1046.50, d: 0.6 },
+        ],
+        type: 'square', vol: 0.07, tempo: 1.15,
+      },
+      // 第五幕「携手胜利」— 凯旋进行曲，高音区明亮辉煌，充满胜利的喜悦和自由
+      act5: {
+        notes: [
+          { f: 783.99, d: 0.15 }, { f: 1046.50, d: 0.15 }, { f: 1318.51, d: 0.15 }, { f: 1046.50, d: 0.15 },
+          { f: 1318.51, d: 0.15 }, { f: 1567.98, d: 0.3 }, { f: 1318.51, d: 0.15 }, { f: 1046.50, d: 0.3 },
+          { f: 880.00, d: 0.15 }, { f: 1046.50, d: 0.15 }, { f: 1318.51, d: 0.15 }, { f: 1046.50, d: 0.15 },
+          { f: 1318.51, d: 0.15 }, { f: 1567.98, d: 0.15 }, { f: 2093.00, d: 0.6 },
+        ],
+        type: 'square', vol: 0.07, tempo: 1.3,
+      },
+    };
+
+    function playNote(frequency, duration, startTime, type, vol) {
+      if (!audioCtx) return;
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.type = type || 'square';
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+
+      gainNode.gain.setValueAtTime(vol || 0.06, startTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    }
+
+    function startSceneMusic() {
+      if (!musicOn || !audioCtx) return;
+      if (musicTimer) clearInterval(musicTimer);
+
+      const config = SCENE_MUSIC[currentScene];
+      if (!config) return;
+
+      let currentTime = audioCtx.currentTime + 0.1;
+
+      function playMelody() {
+        if (!musicOn || !audioCtx) return;
+        config.notes.forEach(({ f, d }) => {
+          playNote(f, d / config.tempo, currentTime, config.type, config.vol);
+          currentTime += d / config.tempo;
+        });
+      }
+
+      playMelody();
+      // 计算总时长用于循环
+      const totalDur = config.notes.reduce((sum, n) => sum + n.d / config.tempo, 0);
+      musicTimer = setInterval(() => {
+        if (musicOn && audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          currentTime = audioCtx.currentTime + 0.1;
+          playMelody();
+        }
+      }, totalDur * 1000 + 500);
+    }
+
+    function startMusic() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      startSceneMusic();
+    }
+
+    function tryStartMusic() {
+      if (!musicStarted && musicOn) {
+        musicStarted = true;
+        startMusic();
+      }
+    }
+
+    // ===== 事件绑定 =====
+    container.addEventListener('click', (e) => {
+      tryStartMusic();
+      if (e.target.id !== 'musicBtn') {
+        handleClick();
+      }
+    });
+
+    container.addEventListener('touchstart', (e) => {
+      tryStartMusic();
+      if (e.target.id !== 'musicBtn') {
+        handleClick();
+      }
+    }, { passive: true });
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      musicOn = !musicOn;
+      musicBtn.textContent = musicOn ? '♪ 音乐开' : '♪ 音乐关';
+      if (musicOn && !musicStarted) {
+        musicStarted = true;
+        startMusic();
+      } else if (musicOn && audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+        startSceneMusic();
+      } else if (!musicOn) {
+        if (musicTimer) clearInterval(musicTimer);
+      }
+    });
+
+    musicBtn.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+    }, { passive: true });
+
+    updateUI();
+    animate();
+  </script>
+</body>
+</html>
